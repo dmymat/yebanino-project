@@ -4,5 +4,11 @@
   "name": "Вітальня",
   "img": "img/parter_vitalnia.jpg",
   "v": 1796588181
+ },
+ {
+  "id": "parter_kuhnya",
+  "name": "Кухня",
+  "img": "img/parter_kuhnya.jpg",
+  "v": 1796590821
  }
 ]

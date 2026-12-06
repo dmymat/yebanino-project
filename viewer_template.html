@@ -16,7 +16,7 @@
   #top { top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; justify-content: space-between; }
   #top h1 { font-size: 15px; margin: 0 6px; font-weight: 600; white-space: nowrap; }
   #bottom { bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); justify-content: center;
-    max-width: calc(100% - 20px); }
+    width: max-content; max-width: calc(100% - 20px); box-sizing: border-box; }
   .grp { display: flex; background: #e6e9ed; border-radius: 9px; padding: 2px; }
   button, select { font: inherit; border: 0; background: transparent; color: var(--ink); padding: 8px 12px; border-radius: 7px;
     cursor: pointer; min-height: 38px; white-space: nowrap; }
@@ -34,7 +34,8 @@
   #loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 9; background: var(--bg); color: var(--mute); }
   @media (max-width: 640px) {
     #top h1 { font-size: 13px; }
-    button, select { padding: 7px 9px; font-size: 13px; }
+    button, select { padding: 7px 8px; font-size: 13px; min-height: 34px; }
+    #bottom { gap: 4px; padding: 4px; }
     .lbl { font-size: 10px; padding: 1px 5px; } .lbl b { font-size: 10px; } .lbl span { font-size: 9px; }
   }
 </style>
@@ -62,6 +63,7 @@
     <button data-floor="all">Весь дім</button>
   </div>
   <button id="topView" class="solo">Зверху</button>
+  <button id="lblBtn" class="solo on" title="Показати / сховати підписи кімнат">Підписи</button>
   <div class="grp" id="walkFloorGrp" style="display:none">
     <button data-wf="0" class="on">Партер</button>
     <button data-wf="1">Мансарда</button>
@@ -1042,7 +1044,7 @@ function build() {
 }
 
 // ------------------------------------------------------------------ view state
-const state = { mode: 'orbit', floor: '0', low: false, variant: 1 };
+const state = { mode: 'orbit', floor: '0', low: false, variant: 1, labels: true };
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 3; controls.maxDistance = 70;
@@ -1070,7 +1072,7 @@ function applyView() {
     }
     F_.group.visible = vis;
     F_.ceil.visible = ceil;
-    const lv = !walk && ((state.floor === '0' && i === 0) || (state.floor === '1' && i === 1));
+    const lv = !walk && state.labels && ((state.floor === '0' && i === 0) || (state.floor === '1' && i === 1));
     F_.labels.visible = lv;
     F_.labels.children.forEach(o => (o.visible = lv));         // CSS2D ignores parent visibility
     const top = state.floor === '0' ? 0 : FLOORS.length - 1;     // only the floor you look into gets low walls
@@ -1084,6 +1086,7 @@ function applyView() {
   document.getElementById('walkFloorGrp').style.display = walk ? '' : 'none';
   syncWalkFloor();
   document.getElementById('topView').style.display = walk ? 'none' : '';
+  document.getElementById('lblBtn').style.display = walk ? 'none' : '';
   controls.enabled = !walk;
   hint(walk
     ? (isTouch ? 'Тягни пальцем — роззирайся · торкнись підлоги — перейти туди' : 'Тягни мишкою — роззирайся · клік по підлозі — перейти · WASD / стрілки — ходити')
@@ -1179,6 +1182,7 @@ document.querySelectorAll('#modeGrp button').forEach(b => b.onclick = () => {
   if (b.dataset.mode === 'orbit' && state.mode !== 'orbit') exitWalk();
 });
 document.getElementById('topView').onclick = () => orbitHome(true);
+document.getElementById('lblBtn').onclick = () => { state.labels = !state.labels; document.getElementById('lblBtn').classList.toggle('on', state.labels); applyView(); };
 function setVariant(v) {
   state.variant = v;
   VARIANT_OBJS.forEach(o => (o.visible = o.userData.variant === v));

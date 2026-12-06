@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lokal A2 — рендери 360°</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#111;font:14px system-ui,sans-serif;touch-action:none}
+canvas{display:block;cursor:grab} canvas:active{cursor:grabbing}
+#bar{position:fixed;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+#bar>*{pointer-events:auto}
+a,button{background:#fffe;color:#222;border:0;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer;text-decoration:none;box-shadow:0 1px 4px #0004}
+button.on{background:#2b2b2b;color:#fff}
+#hint{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);color:#fff;background:#0008;padding:6px 12px;border-radius:8px;white-space:nowrap;transition:opacity 1s}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;pointer-events:none}
+@media (max-width:600px){a,button{padding:7px 9px;font-size:13px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head><body>
+<div id="bar"><a href="../">← 3D модель</a></div>
+<div id="load">Завантаження…</div>
+<div id="hint">Тягни, щоб роззирнутись · коліщатко / два пальці — зум</div>
+<script type="module">
+import * as THREE from 'three';
+const rooms = await (await fetch('rooms.json', { cache: 'no-cache' })).json();
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2));
+r.outputColorSpace = THREE.SRGBColorSpace; document.body.prepend(r.domElement);
+const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(75, 1, 0.1, 100);
+const g = new THREE.SphereGeometry(10, 96, 48); g.scale(-1, 1, 1);
+const mat = new THREE.MeshBasicMaterial(); sc.add(new THREE.Mesh(g, mat));
+const loader = new THREE.TextureLoader(), load = document.getElementById('load'), bar = document.getElementById('bar');
+let lon = 0, lat = 0, drag = null, pinch = null;
+function show(id) {
+  const room = rooms.find(x => x.id === id) || rooms[0];
+  [...bar.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.id === room.id));
+  history.replaceState(null, '', '?room=' + room.id); document.title = room.name + ' — Lokal A2 360°';
+  load.style.display = 'flex';
+  loader.load(room.img + '?v=' + (room.v || 1), tx => {
+    tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = r.capabilities.getMaxAnisotropy();
+    if (mat.map) mat.map.dispose(); mat.map = tx; mat.needsUpdate = true; lon = 0; lat = 0; load.style.display = 'none';
+  });
+}
+for (const room of rooms) {
+  const b = document.createElement('button'); b.textContent = room.name; b.dataset.id = room.id;
+  b.onclick = () => show(room.id); bar.appendChild(b);
+}
+show(new URLSearchParams(location.search).get('room'));
+const size = () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+addEventListener('resize', size); size();
+const el = r.domElement, pts = new Map();
+const zoom = f => { cam.fov = Math.max(30, Math.min(100, f)); cam.updateProjectionMatrix(); };
+el.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); el.setPointerCapture(e.pointerId);
+  if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, lon, lat };
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), f: cam.fov }; drag = null; } });
+el.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
+  if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; zoom(pinch.f * pinch.d / Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)); return; }
+  if (!drag) return; const k = cam.fov / innerHeight;
+  lon = drag.lon - (e.clientX - drag.x) * k; lat = Math.max(-85, Math.min(85, drag.lat + (e.clientY - drag.y) * k));
+  document.getElementById('hint').style.opacity = 0; });
+const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; drag = null; };
+el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+el.addEventListener('wheel', e => { e.preventDefault(); zoom(cam.fov + e.deltaY * 0.03); }, { passive: false });
+(function loop() { const p = THREE.MathUtils.degToRad(90 - lat), t = THREE.MathUtils.degToRad(lon + 180);
+  cam.lookAt(Math.sin(p) * Math.cos(t), Math.cos(p), Math.sin(p) * Math.sin(t)); r.render(sc, cam); requestAnimationFrame(loop); })();
+</script></body></html>

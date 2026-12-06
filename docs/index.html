@@ -64,6 +64,7 @@
   </div>
   <button id="topView" class="solo">Зверху</button>
   <button id="lblBtn" class="solo on" title="Показати / сховати підписи кімнат">Підписи</button>
+  <button id="rendBtn" class="solo" title="Фотореалістичні панорами 360° по кімнатах" onclick="location.href='renders/'">Рендери 360°</button>
   <div class="grp" id="walkFloorGrp" style="display:none">
     <button data-wf="0" class="on">Партер</button>
     <button data-wf="1">Мансарда</button>
@@ -403,7 +404,7 @@ function buildFloors(fl, g, idx) {
     for (const r of room.rects) {
       const w = r[2] - r[0], d = r[3] - r[1];
       const m = new THREE.MeshStandardMaterial({ map: texFor(room.finish === 'tile' ? TEX.tileFloor : TEX.wood, w, d), roughness: room.finish === 'tile' ? 0.35 : 0.6 });
-      const me = pbx(floorG, m, r[0], r[1], 0, r[2], r[3], 0.01 + 0.002 * i);
+      const me = pbx(floorG, m, r[0], r[1], 0, r[2], r[3], 0.01 + 0.002 * i); me.name = `floor_${room.id}_${room.finish || 'wood'}`;
       me.castShadow = false; me.userData.floorIdx = idx; floorMeshes.push(me);
     }
   });
@@ -1012,7 +1013,7 @@ function buildFurniture(fl, g, idx, wallG) {   // wall tiles go with the walls (
       pbx(wallG || g, m, it.x0, it.y0, it.z0, it.x1, it.y1, it.z1).castShadow = false; continue;
     }
     const fn = F[it.t]; if (!fn) { console.warn('unknown furniture', it.t); continue; }
-    const grp = new THREE.Group();
+    const grp = new THREE.Group(); grp.name = `F${FURN.items.indexOf(it)}_${it.t}${it.kind ? '_' + it.kind : ''}`;   // node name = furniture.json index (used by the Blender renders)
     fn(grp, it.w ?? 0.5, it.d ?? 0.5, it, fl);
     grp.position.set(it.x, it.z || 0, it.y); grp.rotation.y = THREE.MathUtils.degToRad(it.r || 0);
     if (it.mirror) grp.scale.x = -1;                 // mirrored variant (e.g. L-sofa with the return at the other end)
@@ -1026,7 +1027,7 @@ function build() {
   floors.forEach((fl, idx) => {
     const group = new THREE.Group(); group.position.y = fl.elevation; scene.add(group);
     const walls = new THREE.Group(), ceil = new THREE.Group(), labels = new THREE.Group(), interior = new THREE.Group();
-    group.add(walls, ceil, labels, interior);
+    group.add(walls, ceil, labels, interior); group.name = fl.name; walls.name = 'walls'; ceil.name = 'ceil'; interior.name = 'interior';
     buildWalls(fl, walls);
     buildFloors(fl, interior, idx);
     const rise = idx + 1 < floors.length ? floors[idx + 1].elevation - fl.elevation : fl.height;
@@ -1218,7 +1219,20 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
   labelRenderer.render(scene, camera);
 });
-window.__viewer = { state, camera, controls, FLOORS, enterWalk, exitWalk, orbitHome, applyView, setVariant };
+// dev-only: ?export → send the furnished scene (both attic variants, ceilings on) as GLB to a local receiver on :8766 (used to build Blender renders)
+if (new URLSearchParams(location.search).has('export')) (async () => {
+  const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+  for (const k in MAT) MAT[k].name = k;
+  hint('Експорт сцени…');
+  for (const v of [1, 2]) {
+    setVariant(v);
+    FLOORS.forEach(f => { f.group.visible = true; f.ceil.visible = true; f.walls.scale.y = 1; f.walls.userData.roofy.visible = true; });
+    const buf = await new Promise((res, rej) => new GLTFExporter().parse(scene, res, rej, { binary: true, onlyVisible: true }));
+    await fetch(`http://127.0.0.1:8766/house_v${v}.glb`, { method: 'POST', body: buf });
+  }
+  setVariant(1); applyView(); hint('Експорт готовий');
+})();
+window.__viewer = { state, camera, controls, FLOORS, enterWalk, exitWalk, orbitHome, applyView, setVariant, scene, MAT, DOORS, THREE };
 </script>
 </body>
 </html>

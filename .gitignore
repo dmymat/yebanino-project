@@ -1,2 +1,8 @@
 __pycache__/
 *.pyc
+blender/assets/
+blender/*.blend1
+blender/*.blend
+blender/pano/
+blender/dbg*.py
+blender/inspect*.py

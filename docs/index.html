@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Lokal A2 — 3D</title>
+<style>
+  :root { --bg: #eef0f2; --panel: rgba(255,255,255,.92); --ink: #1d2126; --mute: #66707a; --acc: #2f6fd6; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+    font: 14px/1.35 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  #app { position: fixed; inset: 0; touch-action: none; }
+  #app canvas { display: block; }
+  .bar { position: fixed; z-index: 5; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    background: var(--panel); border-radius: 12px; padding: 6px; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  #top { top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; justify-content: space-between; }
+  #top h1 { font-size: 15px; margin: 0 6px; font-weight: 600; white-space: nowrap; }
+  #bottom { bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); justify-content: center;
+    max-width: calc(100% - 20px); }
+  .grp { display: flex; background: #e6e9ed; border-radius: 9px; padding: 2px; }
+  button, select { font: inherit; border: 0; background: transparent; color: var(--ink); padding: 8px 12px; border-radius: 7px;
+    cursor: pointer; min-height: 38px; white-space: nowrap; }
+  button.on { background: #fff; color: var(--acc); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  button.solo { background: #e6e9ed; }
+  button.solo.on { background: var(--acc); color: #fff; }
+  select { background: #e6e9ed; max-width: 190px; }
+  #hint { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); top: calc(max(10px, env(safe-area-inset-top)) + 62px);
+    background: rgba(29,33,38,.78); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 13px; pointer-events: none;
+    transition: opacity .4s; text-align: center; max-width: 92vw; }
+  .lbl { background: rgba(255,255,255,.88); border-radius: 6px; padding: 2px 7px; font-size: 12px; text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,.15); pointer-events: none; white-space: nowrap; }
+  .lbl b { display: block; font-size: 12px; }
+  .lbl span { color: var(--mute); font-size: 11px; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 9; background: var(--bg); color: var(--mute); }
+  @media (max-width: 640px) {
+    #top h1 { font-size: 13px; }
+    button, select { padding: 7px 9px; font-size: 13px; }
+    .lbl { font-size: 10px; padding: 1px 5px; } .lbl b { font-size: 10px; } .lbl span { font-size: 9px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="loading">Завантаження 3D…</div>
+<div id="app"></div>
+<div id="top" class="bar">
+  <h1>Lokal A2 · 3D</h1>
+  <div class="grp" id="modeGrp">
+    <button data-mode="orbit" class="on">Огляд</button>
+    <button data-mode="walk">Прогулянка</button>
+  </div>
+</div>
+<div id="bottom" class="bar">
+  <div class="grp" id="floorGrp">
+    <button data-floor="0" class="on">Партер</button>
+    <button data-floor="1">Мансарда</button>
+    <button data-floor="all">Весь дім</button>
+  </div>
+  <button id="topView" class="solo">Зверху</button>
+  <div class="grp" id="walkFloorGrp" style="display:none">
+    <button data-wf="0" class="on">Партер</button>
+    <button data-wf="1">Мансарда</button>
+  </div>
+  <div class="grp" id="varGrp" title="Варіант планування мансарди: 1 — спальня біля вулиці, 2 — спальня й дитяча помінялись місцями">
+    <button data-v="1" class="on">Варіант 1</button>
+    <button data-v="2">Варіант 2</button>
+  </div>
+  <select id="tour" style="display:none"><option value="">Точки огляду…</option></select>
+</div>
+<div id="hint"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const PLAN = {"_info": "LOKAL A2 - geometry in metres, taken from the scanned plan. Plan coordinates: X to the right, Y DOWN the drawing (Y=0 is the inner face of the garden/terrace wall, Y=9.70 the inner face of the street/entrance wall). Change a number here and rerun the scripts: everything is rebuilt from this file.", "_calibration": {"px_per_m": 37.4, "check": "room 2/4: 11.20 m2 measured vs 11.21 m2 in the table; ground-floor interior 5.30 x 9.70 m", "accuracy": "+/- 5..10 cm (low-resolution scan); measure one real wall with a tape and correct if needed"}, "defaults": {"interior_wall_t": 0.1, "door_head": 2.05, "window_frame": 0.06}, "floors": [{"name": "Parter", "elevation": 0.0, "height": 2.7, "slab_above": 0.25, "walls": [{"id": "sciana_lewa_miedzylokalowa", "axis": "y", "at": -0.125, "t": 0.25, "from": -0.4, "to": 10.08, "h": 2.95, "ext": true}, {"id": "sciana_prawa", "axis": "y", "at": 5.5, "t": 0.4, "from": -0.4, "to": 10.08, "h": 2.95, "ext": true}, {"id": "sciana_ogrodowa", "axis": "x", "at": -0.2, "t": 0.4, "from": 0.0, "to": 5.3, "h": 2.95, "ext": true, "openings": [{"from": 1.1, "to": 3.93, "sill": 0.0, "head": 2.3, "kind": "glassdoor"}]}, {"id": "sciana_frontowa", "axis": "x", "at": 9.89, "t": 0.38, "from": 0.0, "to": 5.3, "h": 2.95, "ext": true, "openings": [{"from": 1.02, "to": 2.01, "sill": 0.0, "head": 2.15, "kind": "door_ext"}, {"from": 3.18, "to": 4.57, "sill": 0.9, "head": 2.3, "kind": "window"}]}, {"id": "wiatrolap_spizarka", "axis": "y", "at": 2.87, "t": 0.1, "from": 8.02, "to": 9.7}, {"id": "wc_wiatrolap", "axis": "x", "at": 8.07, "t": 0.1, "from": 0.0, "to": 2.82, "openings": [{"from": 1.59, "to": 2.57, "sill": 0.0, "head": 2.05, "kind": "door", "flip": true, "hinge": "to", "_note": "hinged door 90 (same width as the entrance), opens into the vestibule, hinge on the pantry-wall side"}]}, {"id": "spizarka_kuchnia", "axis": "x", "at": 8.62, "t": 0.1, "from": 2.92, "to": 5.3, "openings": [{"from": 2.94, "to": 3.82, "sill": 0.0, "head": 2.05, "kind": "door"}]}, {"id": "schody_bok", "axis": "y", "at": 1.36, "t": 0.1, "from": 5.51, "to": 8.02, "openings": [{"from": 6.94, "to": 7.82, "sill": 0.0, "head": 2.05, "kind": "door"}]}, {"id": "wc_pod_schodami", "axis": "x", "at": 5.56, "t": 0.1, "from": 0.0, "to": 1.31, "h": 1.75, "_note": "WC closes under the stair soffit (top goes into the step above, no gap)"}], "boxes": [{"id": "slup_schody", "kind": "wall", "min": [1.2, 2.83, 0.0], "max": [1.42, 3.07, 2.69]}, {"id": "szacht_wc", "kind": "wall", "min": [0.0, 7.43, 0.0], "max": [0.17, 8.02, 2.69]}, {"id": "szacht_kuchnia", "kind": "wall", "min": [4.65, 5.64, 0.0], "max": [5.3, 6.63, 2.69]}, {"id": "blat_kuchnia_1", "kind": "counter", "min": [2.65, 6.0, 0.0], "max": [4.65, 6.6, 0.9]}, {"id": "blat_kuchnia_2", "kind": "counter", "min": [4.7, 6.63, 0.0], "max": [5.3, 8.57, 0.9]}, {"id": "wc_schody_slup", "kind": "wall", "min": [1.18, 5.51, 0.0], "max": [1.31, 5.61, 2.7], "_note": "closes the slot between the stair edge and the WC side wall"}, {"id": "pod_schodami_bok_1", "kind": "wall", "min": [1.18, 5.61, 1.69], "max": [1.31, 5.79, 2.7], "_note": "closes the gap between the stair and the attic slab above the WC"}, {"id": "pod_schodami_bok_2", "kind": "wall", "min": [1.18, 5.79, 2.43], "max": [1.31, 6.66, 2.7], "_note": "closes the gap between the stair and the attic slab above the WC"}, {"id": "pod_schodami_czolo_1", "kind": "wall", "min": [0.0, 6.66, 2.06], "max": [0.17, 6.71, 2.7], "_note": "closes the gap between the stair and the attic slab above the WC"}, {"id": "pod_schodami_czolo_2", "kind": "wall", "min": [0.15, 6.66, 2.24], "max": [0.68, 6.71, 2.7], "_note": "closes the gap between the stair and the attic slab above the WC"}, {"id": "pod_schodami_czolo_3", "kind": "wall", "min": [0.66, 6.66, 2.43], "max": [1.31, 6.71, 2.7], "_note": "closes the gap between the stair and the attic slab above the WC"}], "railings": [{"id": "balustrada_schody", "axis": "y", "at": 1.215, "t": 0.04, "style": "pipe", "height": 0.9, "_note": "starts after the bottom winder so the stair can be entered from the living room", "profile": [[3.85, 0.6], [5.46, 1.81]], "face": -1, "gap": 0.035}, {"id": "balustrada_schody_dol", "axis": "x", "at": 2.8, "t": 0.04, "style": "pipe", "height": 0.9, "_note": "along the open garden-side edge of the bottom winder, from the column to the party wall", "profile": [[1.15, 0.18], [0.05, 0.37]], "face": 1, "gap": 0.03}], "stairs": {"_note": "16 risers up to the attic floor (2.90 m). Turn at the start (entered from the living room), straight flight, turn at the top towards the corridor.", "risers": 16, "width_x": [0.0, 1.18], "start_winder": {"pivot": [1.18, 3.79], "path": [[1.18, 3.07], [1.18, 2.83], [0.0, 2.83], [0.0, 3.79]], "steps": 3}, "flight": {"y_from": 3.79, "y_to": 5.79, "steps": 8}, "end_winder": {"pivot": [1.18, 5.79], "path": [[0.0, 5.79], [0.0, 6.66], [1.18, 6.66]], "steps": 4}, "blocked_to_y": 5.51}, "rooms": [{"id": "1/4", "name": "Salon z jadalnią", "ua": "Вітальня + їдальня", "area": 31.01, "finish": "wood", "rects": [[0.0, 0.0, 5.3, 9.7]], "label": [3.0, 2.4]}, {"id": "1/3", "name": "Aneks kuchenny", "ua": "Кухня", "area": 5.08, "finish": "tile", "rects": [[1.31, 5.51, 5.3, 8.57]], "label": [3.6, 7.6]}, {"id": "1/1", "name": "Wiatrołap", "ua": "Тамбур", "area": 4.09, "finish": "tile", "rects": [[0.0, 8.12, 2.82, 9.7]], "label": [1.4, 8.9]}, {"id": "1/2", "name": "Spiżarka", "ua": "Комора", "area": 2.34, "finish": "tile", "rects": [[2.92, 8.67, 5.3, 9.7], [2.94, 8.57, 3.82, 8.67]], "label": [4.1, 9.2]}, {"id": "1/5", "name": "WC", "ua": "Туалет (під сходами)", "area": 2.39, "finish": "tile", "rects": [[0.0, 5.61, 1.31, 8.02]], "label": [0.65, 6.9]}, {"id": "1/7", "name": "Schody", "ua": "Сходи", "area": 3.59, "finish": "wood", "rects": [], "label": [0.6, 4.0]}]}, {"name": "Poddasze", "elevation": 2.95, "height": 2.7, "slab_above": 0.2, "floor_slab": {"thickness": 0.25, "rects": [[0.0, 0.0, 5.3, 3.04], [1.18, 3.04, 5.3, 6.66], [0.0, 6.66, 5.3, 9.7]]}, "walls": [{"id": "sciana_lewa_miedzylokalowa", "axis": "y", "at": -0.125, "t": 0.25, "from": -0.67, "to": 10.34, "h": 2.7, "ext": true}, {"id": "sciana_prawa_szczytowa", "axis": "y", "at": 5.41, "t": 0.22, "from": -0.4, "to": 10.08, "h": 2.7, "ext": true, "top": [[-0.4, 2.0], [0, 2.0], [1.9, 2.7], [7.799999999999999, 2.7], [9.7, 2.0], [10.08, 2.0]], "_note": "gable wall cut along the roof slopes (top profile along Y)"}, {"id": "lukarna_ogrodowa", "axis": "x", "at": -0.51, "t": 0.32, "from": 0.0, "to": 4.12, "h": 2.7, "ext": true, "openings": [{"from": 1.04, "to": 2.11, "sill": 0.0, "head": 2.3, "kind": "window", "french": true}, {"from": 2.78, "to": 3.9, "sill": 0.0, "head": 2.3, "kind": "window", "french": true}], "top": [[0, 2.7], [3.2, 2.7], [4.12, 2.45]]}, {"id": "scianka_kolankowa_ogrod", "axis": "x", "at": -0.2, "t": 0.4, "from": 4.52, "to": 5.3, "h": 2.0, "ext": true, "_note": "knee wall ~2.0 m, slope ~20 deg (user drawing)"}, {"id": "lukarna_frontowa", "axis": "x", "at": 10.155, "t": 0.37, "from": 0.0, "to": 4.12, "h": 2.7, "ext": true, "openings": [{"from": 0.91, "to": 2.11, "sill": 0.9, "head": 2.2, "kind": "window"}, {"from": 2.65, "to": 3.95, "sill": 0.9, "head": 2.2, "kind": "window"}], "top": [[0, 2.7], [3.2, 2.7], [4.12, 2.45]]}, {"id": "scianka_kolankowa_front", "axis": "x", "at": 9.89, "t": 0.38, "from": 4.52, "to": 5.3, "h": 2.0, "ext": true, "_note": "knee wall ~2.0 m, slope ~20 deg (user drawing)"}, {"id": "sypialnie_25_24_lazienka", "axis": "y", "at": 2.61, "t": 0.1, "from": -0.35, "to": 6.66, "openings": [{"from": 3.2, "to": 4.08, "sill": 0.0, "head": 2.05, "kind": "door", "hinge": "to"}, {"from": 5.14, "to": 6.02, "sill": 0.0, "head": 2.05, "kind": "door", "flip": true}]}, {"id": "sypialnia_25_dol", "axis": "x", "at": 2.99, "t": 0.1, "from": 0.0, "to": 2.56, "openings": [{"from": 1.47, "to": 2.35, "sill": 0.0, "head": 2.05, "kind": "door", "hinge": "to"}]}, {"id": "lazienka_gora", "axis": "x", "at": 4.28, "t": 0.1, "from": 2.66, "to": 5.3}, {"id": "sypialnia_22_gora", "axis": "x", "at": 6.71, "t": 0.1, "from": 0.0, "to": 5.3, "openings": [{"from": 1.31, "to": 2.19, "sill": 0.0, "head": 2.05, "kind": "door", "flip": true}]}, {"id": "lukarna_ogrodowa_naroze", "axis": "x", "at": -0.51, "t": 0.32, "from": 4.12, "to": 4.52, "ext": true, "top": [[4.12, 2.6500000000000004], [4.52, 2.15]], "_note": "dormer corner sloping down to the knee wall (smooth transition)"}, {"id": "lukarna_frontowa_naroze", "axis": "x", "at": 10.155, "t": 0.37, "from": 4.12, "to": 4.52, "ext": true, "top": [[4.12, 2.6500000000000004], [4.52, 2.15]], "_note": "dormer corner sloping down to the knee wall (smooth transition)"}, {"id": "lukarna_bok_ogrod", "axis": "x", "at": -0.175, "t": 0.35, "from": 4.12, "to": 4.52, "ext": true, "top": [[4.12, 2.6500000000000004], [4.52, 2.15]]}, {"id": "lukarna_bok_front", "axis": "x", "at": 9.835, "t": 0.27, "from": 4.12, "to": 4.52, "ext": true, "top": [[4.12, 2.6500000000000004], [4.52, 2.15]]}], "boxes": [{"id": "slup_1", "kind": "wall", "min": [0.91, 2.81, 0.0], "max": [1.23, 3.07, 2.69]}, {"id": "slup_2", "kind": "wall", "min": [0.91, 6.68, 0.0], "max": [1.23, 6.95, 2.69]}, {"id": "szacht_1", "kind": "wall", "min": [0.0, 7.4, 0.0], "max": [0.32, 8.2, 2.69]}, {"id": "szacht_lazienka", "kind": "wall", "min": [4.39, 6.34, 0.0], "max": [5.3, 6.66, 2.69]}], "railings": [{"id": "barierka_otwor", "axis": "y", "at": 1.15, "t": 0.04, "style": "pipe", "height": 1.0, "profile": [[3.07, 0.0], [5.79, 0.0]], "face": 1, "gap": 0.03, "drop": 0.2}], "roof_slopes": [{"_note": "sloped ceiling in the 1.2 m strip outside the dormers", "x": [4.12, 5.3], "y_low": 0.0, "y_high": 1.9, "z_low": 2.0, "z_high": 2.7, "cheek_top": 2.49}, {"x": [4.12, 5.3], "y_low": 9.7, "y_high": 7.799999999999999, "z_low": 2.0, "z_high": 2.7, "cheek_top": 2.48}], "ceiling_rects": [[4.12, 1.9, 5.3, 7.799999999999999]], "rooms": [{"id": "2/5", "name": "Sypialnia", "ua": "Кабінет", "area": 7.92, "finish": "wood", "rects": [[0.0, -0.35, 2.56, 2.94]], "label": [1.4, 1.2]}, {"id": "2/4", "name": "Sypialnia", "ua": "Дитяча", "area": 10.69, "finish": "wood", "rects": [[2.66, -0.35, 4.12, 4.23], [4.12, 0.0, 5.3, 4.23]], "label": [3.9, 1.8], "ua2": "Спальня"}, {"id": "2/1", "name": "Korytarz", "ua": "Коридор", "area": 4.54, "finish": "wood", "rects": [[1.18, 3.04, 2.56, 6.66], [1.39, 2.94, 2.56, 3.04], [2.56, 3.2, 2.66, 4.08], [2.56, 5.14, 2.66, 6.02], [1.31, 6.66, 2.19, 6.76]], "label": [1.95, 5.0]}, {"id": "2/3", "name": "Łazienka", "ua": "Ванна", "area": 5.66, "finish": "tile", "rects": [[2.66, 4.33, 5.3, 6.66]], "label": [3.7, 5.4]}, {"id": "2/2", "name": "Sypialnia", "ua": "Спальня", "area": 15.37, "finish": "wood", "rects": [[0.0, 6.76, 4.12, 9.97], [4.12, 6.76, 5.3, 9.7]], "label": [2.4, 8.4], "ua2": "Дитяча"}], "ceiling_polys": [[[0, -0.35], [3.2, -0.35], [4.12, 1.9], [4.12, 7.799999999999999], [3.2, 9.97], [0, 9.97]]], "ceiling_tris": [[[3.2, 9.97, 2.7], [4.12, 9.97, 2.45], [4.12, 7.799999999999999, 2.7]], [[3.2, -0.35, 2.7], [4.12, -0.35, 2.45], [4.12, 1.9, 2.7]]], "_note_hip": "dormer corner hip facet from the interior photo: ceiling drops from 2.7 at X 2.8 to ~2.3 at the dormer side X 4.12 (estimated)"}], "furniture_sketch": {"_note": "rough placeholder boxes taken from the furniture outlines on the scan; to be replaced with real models", "Parter": [{"id": "stol_jadalnia", "min": [3.05, 4.25, 0.0], "max": [4.8, 5.05, 0.75], "kind": "table"}, {"id": "sofa", "min": [3.0, 1.6, 0.0], "max": [4.9, 2.45, 0.8], "kind": "sofa"}], "Poddasze": [{"id": "lozko_22", "min": [2.8, 7.1, 0.0], "max": [4.4, 9.0, 0.5], "kind": "bed"}]}};
+const FURN = {"_info": "Furniture for the 3D viewer. x, y = item centre in plan coordinates (metres, as in plan_dom.json). r = rotation in degrees: 0 = front faces down the drawing (street), 90 = right, 180 = up (garden), 270 = left. w = width (along the front), d = depth, h = height (optional). 'use' = where a person stands/sits to use it (checked by check_layout.py).", "items": [{"f": "Parter", "room": "1/4", "t": "dresser", "x": 0.25, "y": 1.25, "r": 90, "w": 2.2, "d": 0.5, "h": 0.72, "_note": "big chest of drawers under the TV"}, {"f": "Parter", "room": "1/4", "t": "rug", "x": 3.3, "y": 1.2, "r": 0, "w": 2.0, "d": 1.6, "color": "#cfc6b8"}, {"f": "Parter", "room": "1/4", "t": "corner_sofa", "x": 4.825, "y": 1.0, "r": 270, "w": 2.0, "d": 0.95, "w2": 2.0, "mirror": true, "back_t": 0.04, "arm_t": 0.04, "return_arm": false}, {"f": "Parter", "room": "1/4", "t": "coffee_table", "x": 3.55, "y": 1.8, "r": 0, "w": 0.8, "d": 1.0}, {"f": "Parter", "room": "1/4", "t": "dining_table", "x": 4.4, "y": 3.61, "r": 0, "w": 1.8, "d": 0.9, "chairs": 3}, {"f": "Parter", "room": "1/3", "t": "kitchen_base", "x": 3.65, "y": 6.3, "r": 0, "w": 2.0, "d": 0.6, "hob": 0.6, "oven": -0.1, "hob_split": 0.05, "modules": [0.6, 0.6, 0.8]}, {"f": "Parter", "room": "1/3", "t": "bar_top", "x": 3.65, "y": 5.82, "r": 180, "w": 2.0, "d": 0.36}, {"f": "Parter", "room": "1/3", "t": "bar_stool", "x": 3.05, "y": 5.42, "r": 0}, {"f": "Parter", "room": "1/3", "t": "bar_stool", "x": 3.65, "y": 5.42, "r": 0}, {"f": "Parter", "room": "1/3", "t": "bar_stool", "x": 4.25, "y": 5.42, "r": 0}, {"f": "Parter", "room": "1/3", "t": "hood", "x": 4.25, "y": 6.3, "w": 0.9, "d": 0.5, "round": 0.45, "z0": 1.6, "duct": [[0, 0.45], [0.775, 0.45], [0.775, 0.33]], "duct_z": 2.55}, {"f": "Parter", "room": "1/3", "t": "kitchen_base", "x": 5.0, "y": 7.3, "r": 270, "w": 1.34, "d": 0.6, "sink": -0.285, "dishwasher": 0.37, "filler": 0.14, "sink_w": 0.45}, {"f": "Parter", "room": "1/3", "t": "kitchen_wall", "x": 5.125, "y": 7.3, "r": 270, "w": 1.34, "d": 0.35, "filler": 0.14}, {"f": "Parter", "room": "1/3", "t": "fridge", "x": 5.0, "y": 8.27, "r": 270, "w": 0.6, "d": 0.6, "h": 2.15}, {"f": "Parter", "room": "1/3", "t": "tiles", "x0": 5.28, "y0": 6.63, "x1": 5.3, "y1": 8.57, "z0": 0.9, "z1": 2.15}, {"f": "Parter", "room": "1/3", "t": "tiles", "x0": 4.65, "y0": 6.63, "x1": 5.28, "y1": 6.65, "z0": 0.9, "z1": 2.15}, {"f": "Parter", "room": "1/2", "t": "pantry_shelves", "x": 3.07, "y": 9.35, "r": 90, "w": 0.7, "d": 0.3, "h": 2.66, "bay": 1.45, "cleaning": true, "use_rect": [3.22, 9.0, 3.72, 9.48], "_note": "west rack, cleaning bay below"}, {"f": "Parter", "room": "1/2", "t": "pantry_shelves", "x": 4.25, "y": 8.76, "r": 0, "w": 0.8, "d": 0.18, "h": 2.66, "_note": "rack on the kitchen wall"}, {"f": "Parter", "room": "1/2", "t": "pantry_shelves", "x": 3.97, "y": 9.625, "r": 180, "w": 1.36, "d": 0.15, "h": 0.86, "step": 0.38, "_note": "low rack under the window (sill 0.9)"}, {"f": "Parter", "room": "1/2", "t": "chest_freezer", "x": 5.0, "y": 9.19, "r": 270, "w": 1.0, "d": 0.6, "h": 0.85, "use_rect": [4.2, 8.95, 4.7, 9.48]}, {"f": "Parter", "room": "1/2", "t": "pantry_shelves", "x": 5.15, "y": 9.19, "r": 270, "w": 1.0, "d": 0.3, "h": 1.1, "z": 1.56, "step": 0.36, "_note": "shelves above the freezer (lid clearance)"}, {"f": "Parter", "room": "1/1", "t": "tech_corner", "x": 0.45, "y": 9.25, "r": 0, "w": 0.9, "d": 0.9, "use_dir": [1, 0]}, {"f": "Parter", "room": "1/5", "t": "toilet", "x": 0.42, "y": 5.985, "r": 0, "w": 0.45, "d": 0.75, "frame": 1.31, "tiled": true, "hygienic": true, "frame_off": 0.235}, {"f": "Parter", "room": "1/5", "t": "towels", "x": 0.88, "y": 8.015, "r": 180, "w": 0.3, "n": 1}, {"f": "Parter", "room": "1/5", "t": "tiles", "x0": 0.0, "y0": 5.61, "x1": 1.31, "y1": 5.62, "z0": 0, "z1": 1.7}, {"f": "Parter", "room": "1/5", "t": "tiles", "x0": 0.0, "y0": 5.62, "x1": 0.01, "y1": 5.8, "z0": 0, "z1": 1.85}, {"f": "Parter", "room": "1/5", "t": "tiles", "x0": 0.0, "y0": 5.8, "x1": 0.01, "y1": 6.66, "z0": 0, "z1": 2.05}, {"f": "Parter", "room": "1/5", "t": "tiles", "x0": 0.0, "y0": 6.66, "x1": 0.01, "y1": 7.43, "z0": 0, "z1": 2.7}, {"f": "Parter", "room": "1/5", "t": "tiles", "x0": 0.17, "y0": 7.43, "x1": 0.18, "y1": 8.01, "z0": 0, "z1": 2.7}, {"f": "Parter", "room": "1/5", "t": "tiles", "x0": 0.18, "y0": 8.01, "x1": 1.31, "y1": 8.02, "z0": 0, "z1": 2.7}, {"f": "Parter", "room": "1/5", "t": "tiles", "x0": 1.3, "y0": 5.62, "x1": 1.31, "y1": 5.8, "z0": 0, "z1": 1.85}, {"f": "Parter", "room": "1/5", "t": "tiles", "x0": 1.3, "y0": 5.8, "x1": 1.31, "y1": 6.66, "z0": 0, "z1": 2.05}, {"f": "Parter", "room": "1/5", "t": "tiles", "x0": 1.3, "y0": 6.66, "x1": 1.31, "y1": 6.94, "z0": 0, "z1": 2.7}, {"f": "Parter", "room": "1/5", "t": "tiles", "x0": 1.3, "y0": 7.82, "x1": 1.31, "y1": 8.01, "z0": 0, "z1": 2.7}, {"f": "Poddasze", "room": "2/3", "t": "shower", "x": 4.85, "y": 5.34, "r": 270, "w": 2.0, "d": 0.9, "use_rect": [3.7, 4.99, 4.4, 5.69], "entrance": 0.7, "entrance_center": true, "sets": "ends", "raise": 0.05, "envelope": true, "sliding": true}, {"f": "Poddasze", "room": "2/3", "t": "toilet", "x": 3.98, "y": 6.285, "r": 180, "w": 0.45, "d": 0.75, "hygienic": true, "frame": 0.8, "tiled": true}, {"f": "Poddasze", "room": "2/3", "t": "vanity", "x": 3.45, "y": 4.58, "r": 0, "w": 0.8, "d": 0.5}, {"f": "Poddasze", "room": "2/3", "t": "bath_cabinet", "x": 2.845, "y": 4.515, "r": 0, "w": 0.35, "d": 0.35, "h": 1.8}, {"f": "Poddasze", "room": "2/3", "t": "towels", "x": 4.125, "y": 4.345, "r": 0, "w": 0.35, "n": 1}, {"f": "Poddasze", "room": "2/3", "t": "washer_stack", "x": 2.97, "y": 6.36, "r": 180, "w": 0.6, "d": 0.6}, {"f": "Poddasze", "room": "2/3", "t": "laundry_basket", "x": 4.125, "y": 4.52, "r": 0, "w": 0.35, "d": 0.36}, {"f": "Poddasze", "room": "2/3", "t": "tiles", "x0": 2.66, "y0": 4.33, "x1": 5.3, "y1": 4.34, "z0": 0, "z1": 2.7}, {"f": "Poddasze", "room": "2/3", "t": "tiles", "x0": 5.29, "y0": 4.34, "x1": 5.3, "y1": 6.33, "z0": 0, "z1": 2.7}, {"f": "Poddasze", "room": "2/3", "t": "tiles", "x0": 4.39, "y0": 6.33, "x1": 5.29, "y1": 6.34, "z0": 0, "z1": 2.7}, {"f": "Poddasze", "room": "2/3", "t": "tiles", "x0": 4.38, "y0": 6.34, "x1": 4.39, "y1": 6.66, "z0": 0, "z1": 2.7}, {"f": "Poddasze", "room": "2/3", "t": "tiles", "x0": 2.66, "y0": 6.65, "x1": 4.38, "y1": 6.66, "z0": 0, "z1": 2.7}, {"f": "Poddasze", "room": "2/3", "t": "tiles", "x0": 2.66, "y0": 4.34, "x1": 2.67, "y1": 5.14, "z0": 0, "z1": 2.7}, {"f": "Poddasze", "room": "2/3", "t": "tiles", "x0": 2.66, "y0": 6.02, "x1": 2.67, "y1": 6.65, "z0": 0, "z1": 2.7}, {"f": "Poddasze", "room": "2/2", "t": "bed", "x": 4.47, "y": 7.86, "r": 0, "w": 1.66, "d": 2.2, "headboard": 0.12, "variant": 1}, {"f": "Poddasze", "room": "2/2", "t": "dresser", "x": 2.95, "y": 6.985, "r": 0, "w": 1.0, "d": 0.45, "h": 0.75, "variant": 1}, {"f": "Poddasze", "room": "2/2", "t": "desk", "x": 2.4, "y": 9.67, "r": 180, "w": 1.4, "d": 0.6, "variant": 1}, {"f": "Poddasze", "room": "2/2", "t": "office_chair", "x": 2.3, "y": 9.05, "r": 0, "variant": 1}, {"f": "Poddasze", "room": "2/2", "t": "wardrobe", "x": 0.3, "y": 9.085, "r": 90, "w": 1.77, "d": 0.6, "h": 2.3, "variant": 1}, {"f": "Poddasze", "room": "2/2", "t": "rug", "x": 2.2, "y": 8.2, "r": 0, "w": 1.6, "d": 1.0, "color": "#b9b0a3", "variant": 1}, {"f": "Poddasze", "room": "2/5", "t": "desk", "x": 0.35, "y": 0.67, "r": 90, "w": 2.0, "d": 0.7}, {"f": "Poddasze", "room": "2/5", "t": "office_chair", "x": 1.0, "y": 0.67, "r": 270}, {"f": "Poddasze", "room": "2/5", "t": "printer_cabinet", "x": 0.33, "y": 2.615, "r": 90, "w": 0.65, "d": 0.65, "h": 1.6}, {"f": "Poddasze", "room": "2/5", "t": "shelves", "x": 2.41, "y": 0.915, "r": 270, "w": 2.1, "d": 0.3, "h": 2.2, "books": true}, {"f": "Poddasze", "room": "2/4", "t": "toddler_bed", "x": 4.87, "y": 0.84, "r": 0, "w": 0.86, "d": 1.66, "use_dir": [-1, 0], "open_side": -1, "variant": 1}, {"f": "Poddasze", "room": "2/4", "t": "wardrobe", "x": 5.0, "y": 3.325, "r": 270, "w": 1.8, "d": 0.6, "h": 2.3, "variant": 1}, {"f": "Poddasze", "room": "2/4", "t": "low_cabinet", "x": 2.86, "y": 0.7, "r": 90, "w": 1.4, "d": 0.4, "h": 0.6, "variant": 1}, {"f": "Poddasze", "room": "2/4", "t": "rug", "x": 3.5, "y": 0.9, "r": 0, "w": 1.3, "d": 1.4, "color": "#f2cc8f", "variant": 1}, {"f": "Poddasze", "room": "2/4", "t": "kids_table", "x": 3.45, "y": 2.4, "r": 0, "w": 1.0, "d": 0.6, "variant": 1}, {"f": "Parter", "room": "1/5", "t": "vanity", "x": 0.43, "y": 7.845, "r": 180, "w": 0.5, "d": 0.35}, {"f": "Parter", "room": "1/3", "t": "tiles", "x0": 4.64, "y0": 5.64, "x1": 4.65, "y1": 6.63, "z0": 0, "z1": 2.7}, {"f": "Parter", "room": "1/3", "t": "tiles", "x0": 4.64, "y0": 5.63, "x1": 5.3, "y1": 5.64, "z0": 0, "z1": 2.7}, {"f": "Parter", "room": "1/7", "t": "cat_litter", "x": 0.255, "y": 5.2, "r": 90, "w": 0.55, "d": 0.5, "under_stairs": true}, {"f": "Parter", "room": "1/7", "t": "socket", "x": 0.75, "y": 5.51, "r": 180}, {"f": "Poddasze", "room": "2/2", "variant": 2, "t": "toddler_bed", "x": 4.87, "y": 7.59, "r": 0, "w": 0.86, "d": 1.66, "use_dir": [-1, 0], "open_side": -1}, {"f": "Poddasze", "room": "2/2", "variant": 2, "t": "wardrobe", "x": 0.3, "y": 9.085, "r": 90, "w": 1.77, "d": 0.6, "h": 2.3}, {"f": "Poddasze", "room": "2/2", "variant": 2, "t": "low_cabinet", "x": 3.3, "y": 9.77, "r": 180, "w": 1.4, "d": 0.4, "h": 0.6}, {"f": "Poddasze", "room": "2/2", "variant": 2, "t": "rug", "x": 2.8, "y": 8.6, "r": 0, "w": 1.3, "d": 1.4, "color": "#f2cc8f"}, {"f": "Poddasze", "room": "2/2", "variant": 2, "t": "kids_table", "x": 2.8, "y": 8.3, "r": 0, "w": 1.0, "d": 0.6}, {"f": "Poddasze", "room": "2/4", "variant": 2, "t": "bed", "x": 4.47, "y": 3.13, "r": 180, "w": 1.66, "d": 2.2, "headboard": 0.12}, {"f": "Poddasze", "room": "2/4", "variant": 2, "t": "wardrobe", "x": 5.0, "y": 1.0, "r": 270, "w": 2.0, "d": 0.6, "steps": [1.37, 1.63, 1.89, 2.15]}, {"f": "Poddasze", "room": "2/4", "variant": 2, "t": "dresser", "x": 2.885, "y": 1.0, "r": 90, "w": 1.0, "d": 0.45, "h": 0.75}, {"f": "Poddasze", "room": "2/4", "variant": 2, "t": "rug", "x": 3.9, "y": 1.0, "r": 0, "w": 1.2, "d": 1.6, "color": "#b9b0a3"}, {"f": "Poddasze", "room": "2/2", "variant": 2, "t": "corner_shelves", "x": 0.425, "y": 7.07, "r": 0, "w": 0.85, "d": 0.62, "use_rect": [0.34, 7.4, 1.2, 7.95]}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "soundbar", "x": 0.42, "y": 1.25, "z": 0.75, "r": 90}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "books", "x": 0.25, "y": 2.15, "z": 0.75, "r": 90, "n": 3}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "books", "x": 3.35, "y": 1.6, "z": 0.4, "r": 20, "n": 2}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "candle", "x": 3.75, "y": 2.05, "z": 0.4, "r": 0}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "remote", "x": 3.8, "y": 1.5, "z": 0.4, "r": 10}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "cushion", "x": 4.98, "y": 1.55, "z": 0.42, "r": 270}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "cushion", "x": 4.98, "y": 1.0, "z": 0.42, "r": 270, "color": "#c97b63"}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "cushion", "x": 3.75, "y": 0.32, "z": 0.42, "r": 0, "color": "#7d8f69"}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "fruit", "x": 4.4, "y": 3.61, "z": 0.76, "r": 0}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "vase", "x": 4.95, "y": 3.55, "z": 0.76, "r": 0}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "frame", "x": 5.3, "y": 1.0, "z": 1.15, "r": 270, "w": 1.0, "h": 0.7, "c": 0}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "frame", "x": 5.3, "y": 3.61, "z": 1.25, "r": 270, "w": 0.7, "h": 0.9, "c": 2}, {"f": "Parter", "room": "1/3", "t": "decor", "kind": "coffee", "x": 5.08, "y": 7.75, "z": 0.9, "r": 270}, {"f": "Parter", "room": "1/3", "t": "decor", "kind": "kettle", "x": 5.05, "y": 7.5, "z": 0.9, "r": 270}, {"f": "Parter", "room": "1/3", "t": "decor", "kind": "soap", "x": 5.22, "y": 7.45, "z": 0.9, "r": 0}, {"f": "Parter", "room": "1/3", "t": "decor", "kind": "board", "x": 3.0, "y": 6.35, "z": 0.9, "r": 0}, {"f": "Parter", "room": "1/3", "t": "decor", "kind": "fruit", "x": 3.4, "y": 6.3, "z": 0.9, "r": 0}, {"f": "Parter", "room": "1/3", "t": "decor", "kind": "clock", "x": 4.64, "y": 6.1, "z": 1.95, "r": 270}, {"f": "Parter", "room": "1/1", "t": "rug", "x": 1.5, "y": 9.42, "r": 0, "w": 0.9, "d": 0.5, "color": "#6b5b4b"}, {"f": "Parter", "room": "1/1", "t": "decor", "kind": "hooks", "x": 2.82, "y": 9.3, "z": 1.75, "r": 270, "w": 0.7}, {"f": "Parter", "room": "1/1", "t": "decor", "kind": "shoes", "x": 2.62, "y": 9.3, "z": 0, "r": 270}, {"f": "Parter", "room": "1/5", "t": "decor", "kind": "tp_wall", "x": 0.0, "y": 6.3, "z": 0.7, "r": 90}, {"f": "Parter", "room": "1/5", "t": "decor", "kind": "brush", "x": 1.15, "y": 5.75, "z": 0, "r": 0}, {"f": "Parter", "room": "1/5", "t": "decor", "kind": "soap", "x": 0.3, "y": 7.95, "z": 0.88, "r": 0}, {"f": "Parter", "room": "1/5", "t": "decor", "kind": "frame", "x": 1.31, "y": 6.3, "z": 1.3, "r": 270, "w": 0.35, "h": 0.45, "c": 3}, {"f": "Poddasze", "room": "2/3", "t": "decor", "kind": "tp_stand", "x": 3.5, "y": 6.48, "z": 0, "r": 0}, {"f": "Poddasze", "room": "2/3", "t": "decor", "kind": "soap", "x": 3.15, "y": 4.43, "z": 0.88, "r": 0}, {"f": "Poddasze", "room": "2/3", "t": "decor", "kind": "toothbrush", "x": 3.75, "y": 4.43, "z": 0.88, "r": 0}, {"f": "Poddasze", "room": "2/3", "t": "rug", "x": 4.1, "y": 5.34, "r": 0, "w": 0.5, "d": 0.8, "color": "#cfd8dc"}, {"f": "Poddasze", "room": "2/3", "t": "decor", "kind": "bottles", "x": 5.15, "y": 4.5, "z": 0.05, "r": 270}, {"f": "Poddasze", "room": "2/1", "t": "decor", "kind": "frame", "x": 2.56, "y": 4.6, "z": 1.3, "r": 270, "w": 0.6, "h": 0.8, "c": 1}, {"f": "Poddasze", "room": "2/5", "t": "decor", "kind": "desk_lamp", "x": 0.15, "y": 1.45, "z": 0.75, "r": 90}, {"f": "Poddasze", "room": "2/5", "t": "decor", "kind": "mug", "x": 0.55, "y": 1.1, "z": 0.75, "r": 0}, {"f": "Poddasze", "room": "2/5", "t": "decor", "kind": "books", "x": 0.33, "y": 2.615, "z": 1.6, "r": 90, "n": 4}, {"f": "Poddasze", "room": "2/5", "t": "decor", "kind": "frame", "x": 0.0, "y": 0.67, "z": 1.3, "r": 90, "w": 0.9, "h": 0.5, "c": 2}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "pillows", "x": 4.47, "y": 7.1, "z": 0.52, "r": 0, "w": 1.5, "variant": 1}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "throw", "x": 4.47, "y": 8.6, "z": 0.52, "r": 0, "w": 1.66, "d": 0.5, "variant": 1}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "frame", "x": 4.47, "y": 6.76, "z": 1.35, "r": 0, "w": 1.0, "h": 0.6, "c": 3, "variant": 1}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "vase", "x": 2.65, "y": 6.95, "z": 0.75, "r": 0, "variant": 1}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "books", "x": 3.2, "y": 6.95, "z": 0.75, "r": 0, "n": 2, "variant": 1}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "desk_lamp", "x": 1.9, "y": 9.8, "z": 0.75, "r": 180, "variant": 1}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "mug", "x": 2.9, "y": 9.55, "z": 0.75, "r": 0, "variant": 1}, {"f": "Poddasze", "room": "2/4", "t": "decor", "kind": "teddy", "x": 4.9, "y": 0.4, "z": 0.32, "r": 0, "variant": 1}, {"f": "Poddasze", "room": "2/4", "t": "decor", "kind": "blocks", "x": 2.86, "y": 0.4, "z": 0.6, "r": 90, "variant": 1}, {"f": "Poddasze", "room": "2/4", "t": "decor", "kind": "teddy", "x": 2.86, "y": 1.1, "z": 0.6, "r": 90, "variant": 1}, {"f": "Poddasze", "room": "2/4", "t": "decor", "kind": "crayons", "x": 3.45, "y": 2.4, "z": 0.5, "r": 0, "variant": 1}, {"f": "Poddasze", "room": "2/4", "t": "decor", "kind": "frame", "x": 2.66, "y": 2.3, "z": 1.2, "r": 90, "w": 0.5, "h": 0.6, "c": 3, "variant": 1}, {"f": "Poddasze", "room": "2/4", "t": "decor", "kind": "pillows", "x": 4.47, "y": 3.85, "z": 0.52, "r": 180, "w": 1.5, "variant": 2}, {"f": "Poddasze", "room": "2/4", "t": "decor", "kind": "throw", "x": 4.47, "y": 2.3, "z": 0.52, "r": 180, "w": 1.66, "d": 0.5, "variant": 2}, {"f": "Poddasze", "room": "2/4", "t": "decor", "kind": "frame", "x": 4.47, "y": 4.23, "z": 1.35, "r": 180, "w": 1.0, "h": 0.6, "c": 3, "variant": 2}, {"f": "Poddasze", "room": "2/4", "t": "decor", "kind": "vase", "x": 2.88, "y": 0.7, "z": 0.75, "r": 90, "variant": 2}, {"f": "Poddasze", "room": "2/4", "t": "decor", "kind": "books", "x": 2.88, "y": 1.3, "z": 0.75, "r": 90, "n": 2, "variant": 2}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "teddy", "x": 4.95, "y": 7.05, "z": 0.32, "r": 0, "variant": 2}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "blocks", "x": 3.0, "y": 9.77, "z": 0.6, "r": 180, "variant": 2}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "teddy", "x": 3.7, "y": 9.8, "z": 0.6, "r": 180, "variant": 2}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "crayons", "x": 2.8, "y": 8.3, "z": 0.5, "r": 0, "variant": 2}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "frame", "x": 3.0, "y": 6.76, "z": 1.2, "r": 0, "w": 0.6, "h": 0.5, "c": 0, "variant": 2}, {"f": "Parter", "room": "1/7", "t": "robot_dock", "x": 0.275, "y": 4.45, "r": 90, "w": 0.35, "d": 0.55, "under_stairs": true}, {"f": "Poddasze", "room": "2/5", "t": "robot_dock", "x": 0.275, "y": 1.98, "r": 90, "w": 0.35, "d": 0.55}, {"f": "Parter", "room": "1/3", "t": "socket", "x": 1.41, "y": 5.95, "r": 90}, {"f": "Parter", "room": "1/3", "t": "cat_fountain", "x": 1.61, "y": 5.72, "r": 90, "w": 0.22, "d": 0.22}, {"f": "Parter", "room": "1/3", "t": "cat_feeder", "x": 1.58, "y": 6.2, "r": 90, "w": 0.22, "d": 0.34}, {"f": "Poddasze", "room": "2/5", "t": "decor", "kind": "curtains", "x": 1.575, "y": -0.35, "z": 0, "r": 0, "w": 1.55, "h": 2.42, "drop": 0.02}, {"f": "Poddasze", "room": "2/4", "t": "decor", "kind": "curtains", "x": 3.315, "y": -0.35, "z": 0, "r": 0, "w": 1.53, "h": 2.42, "drop": 0.02}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "curtains", "x": 1.52, "y": 9.97, "z": 0, "r": 180, "w": 1.68, "h": 2.32, "drop": 0.82}, {"f": "Poddasze", "room": "2/2", "t": "decor", "kind": "curtains", "x": 3.25, "y": 9.97, "z": 0, "r": 180, "w": 1.66, "h": 2.32, "drop": 0.82}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "tv", "x": 0.0, "y": 1.25, "z": 0.75, "r": 90, "w": 1.68, "h": 0.97, "_note": "75 inch TV"}, {"f": "Parter", "room": "1/4", "t": "decor", "kind": "console", "x": 0.25, "y": 0.62, "z": 0.75, "r": 90}], "tour": [{"name": "Вхід / тамбур", "f": "Parter", "x": 1.5, "y": 9.25, "look": [1.6, 5.0]}, {"name": "Вітальня", "f": "Parter", "x": 2.0, "y": 5.4, "look": [3.6, 0.6]}]};
+
+const isTouch = matchMedia('(pointer: coarse)').matches;
+const EYE = 1.6;
+
+// ------------------------------------------------------------------ renderer / scene
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+app.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(innerWidth, innerHeight);
+Object.assign(labelRenderer.domElement.style, { position: 'absolute', top: '0', pointerEvents: 'none' });
+app.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdfe7ef);
+scene.fog = new THREE.Fog(0xdfe7ef, 40, 90);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 300);
+const CENTER = new THREE.Vector3(2.65, 0, 4.85);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c8, 0.95));
+const sun = new THREE.DirectionalLight(0xfff3e0, 1.6);
+sun.position.set(12, 18, 16);
+sun.target.position.copy(CENTER);
+sun.castShadow = true;
+sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 60 });
+sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
+
+// ------------------------------------------------------------------ textures
+function canvasTex(w, h, draw, repeatSize) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  t.userData.size = repeatSize;          // metres covered by one texture tile [u, v]
+  return t;
+}
+function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+const TEX = {
+  wood: canvasTex(512, 512, (g, w, h) => {
+    const r = rnd(7), rows = 8, ph = h / rows;
+    for (let i = 0; i < rows; i++) {
+      let x = -r() * 300;
+      while (x < w) {
+        const L = 260 + r() * 160, k = 0.88 + r() * 0.2;
+        g.fillStyle = `rgb(${172 * k | 0},${128 * k | 0},${88 * k | 0})`;
+        g.fillRect(x, i * ph, L, ph);
+        g.strokeStyle = 'rgba(70,45,25,.10)';
+        for (let j = 0; j < 6; j++) { g.beginPath(); const yy = i * ph + r() * ph; g.moveTo(x, yy); g.lineTo(x + L, yy + (r() - .5) * 6); g.stroke(); }
+        g.fillStyle = 'rgba(60,40,20,.35)'; g.fillRect(x, i * ph, 2, ph);
+        x += L;
+      }
+      g.fillStyle = 'rgba(60,40,20,.35)'; g.fillRect(0, i * ph, w, 2);
+    }
+  }, [1.6, 1.6]),
+  tileFloor: canvasTex(512, 512, (g, w, h) => {
+    const r = rnd(3); g.fillStyle = '#9a9894'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      const k = 0.95 + r() * 0.08; g.fillStyle = `rgb(${190 * k | 0},${188 * k | 0},${182 * k | 0})`;
+      g.fillRect(i * 256 + 3, j * 256 + 3, 250, 250);
+    }
+  }, [1.2, 1.2]),
+  tileWall: canvasTex(512, 512, (g, w, h) => {
+    const r = rnd(11); g.fillStyle = '#c9cdcf'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) {
+      const k = 0.97 + r() * 0.05; g.fillStyle = `rgb(${236 * k | 0},${238 * k | 0},${238 * k | 0})`;
+      g.fillRect(i * 256 + 2, j * 128 + 2, 252, 124);
+    }
+  }, [1.2, 0.6]),
+  stairTile: canvasTex(256, 256, (g, w, h) => {      // dark grey tile per step face (speckled stone look)
+    g.fillStyle = '#5f6163'; g.fillRect(0, 0, w, h);
+    const r = rnd(5);
+    for (let i = 0; i < 1400; i++) { const k = 120 + r() * 30 | 0; g.fillStyle = `rgb(${k},${k + 2},${k + 4})`; g.fillRect(r() * w, r() * h, 2, 2); }
+  }, [1, 1]),
+};
+function texFor(base, su, sv) {
+  const t = base.clone(); t.needsUpdate = true;
+  t.repeat.set(su / base.userData.size[0], sv / base.userData.size[1]);
+  return t;
+}
+
+// ------------------------------------------------------------------ materials
+const MAT = {};
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
+Object.assign(MAT, {
+  wall: std(0xf1efea, { roughness: 0.95 }), ext: std(0xe4e1da, { roughness: 0.95 }), slab: std(0xf5f5f3),
+  concrete: std(0x8f8d88), frame: std(0x2b2d30, { roughness: 0.5 }), door: std(0x2a2b2e, { roughness: 0.5 }),
+  doorLeaf: std(0xf7f7f5, { roughness: 0.6 }), stairs: new THREE.MeshStandardMaterial({ map: TEX.stairTile, roughness: 0.4 }),   // grey tiled steps
+  white: std(0xf4f4f2, { roughness: 0.45 }), oak: std(0xb88a5c, { roughness: 0.6 }), dark: std(0x3a3c40, { roughness: 0.6 }),
+  black: std(0x111214, { roughness: 0.25 }), steel: std(0xc3c7cb, { roughness: 0.3, metalness: 0.8 }),
+  ceramic: std(0xffffff, { roughness: 0.15 }), stone: std(0x5d5f63, { roughness: 0.35 }),
+  fabric: std(0x8d949c, { roughness: 1 }), fabric2: std(0x6d7f93, { roughness: 1 }), cushion: std(0xd9d4ca, { roughness: 1 }),
+  linen: std(0xf2efe8, { roughness: 1 }), duvet: std(0xb7c3cc, { roughness: 1 }), green: std(0x4d7a3e, { roughness: 0.9 }),
+  pot: std(0xd7cfc2, { roughness: 0.9 }), lamp: std(0xfff4dc, { emissive: 0xffe8b8, emissiveIntensity: 0.8 }),
+  mirror: std(0xdfe8ee, { roughness: 0.05, metalness: 1 }), ground: std(0x9aa98a, { roughness: 1 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: 0xcfe6ef, transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false }),
+  water: std(0xdfeff5, { roughness: 0.05 }),
+  pipe: std(0x151515, { roughness: 0.35, metalness: 0.6 }),
+});
+
+// ------------------------------------------------------------------ geometry helpers (x right, y up, z = plan y)
+function mesh(geo, m, shadow = true) {
+  const me = new THREE.Mesh(geo, m);
+  if (shadow) { me.castShadow = true; me.receiveShadow = true; }
+  return me;
+}
+function bx(parent, m, x0, y0, z0, x1, y1, z1, shadow = true) {
+  [x0, x1] = [Math.min(x0, x1), Math.max(x0, x1)]; [y0, y1] = [Math.min(y0, y1), Math.max(y0, y1)]; [z0, z1] = [Math.min(z0, z1), Math.max(z0, z1)];
+  if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4 || z1 - z0 < 1e-4) return null;
+  const me = mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m, shadow);
+  me.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  parent.add(me); return me;
+}
+// plan box: (x, planY, height)
+const pbx = (parent, m, x0, py0, h0, x1, py1, h1, shadow) => bx(parent, m, x0, h0, py0, x1, h1, py1, shadow);
+function cyl(parent, m, r, h, x, y, z, seg = 24, rTop) {
+  const me = mesh(new THREE.CylinderGeometry(rTop ?? r, r, h, seg), m); me.position.set(x, y + h / 2, z); parent.add(me); return me;
+}
+function prism(parent, m, pts, h0, h1) {
+  const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, -y)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: h1 - h0, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2); g.translate(0, h0, 0);
+  const me = mesh(g, m); parent.add(me); return me;
+}
+// vertical panel; outline pts = [[u, h], ...], u along the wall axis
+function panel(parent, m, axis, at, t, pts) {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([u, h]) => new THREE.Vector2(u, h))), { depth: t, bevelEnabled: false });
+  const M4 = new THREE.Matrix4();
+  if (axis === 'x') M4.set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, at - t / 2, 0, 0, 0, 1);
+  else M4.set(0, 0, -1, at + t / 2, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+  g.applyMatrix4(M4);
+  const me = mesh(g, m); parent.add(me); return me;
+}
+
+// ------------------------------------------------------------------ building
+const FLOORS = [];
+const DOORS = [];   // clickable doors: { obj, leaf, prop: rotY|px|pz, a0 = closed value, a1 = open value, open, t }
+const VARIANT_OBJS = [], VARIANT_LABELS = [];   // layout options: furniture groups tagged with a variant + room labels that change name            // { data, group, walls, ceil, labels, floorMeshes }
+const floorMeshes = [];       // for click-to-walk
+
+function wallPiece(parent, w, a, b, h0, h1, m) {
+  const t = w.t / 2;
+  return w.axis === 'x' ? pbx(parent, m, a, w.at - t, h0, b, w.at + t, h1) : pbx(parent, m, w.at - t, a, h0, w.at + t, b, h1);
+}
+function buildOpening(g, w, o, H) {
+  const { from: a, to: b, sill: s, head: hd, kind } = o;
+  if (kind === 'passage') return;
+  if (kind === 'door') {                     // interior door: frame + open leaf
+    const fw = Object.assign({}, w, { t: w.t + 0.02 });
+    wallPiece(g, fw, a, a + 0.04, 0, hd, MAT.white); wallPiece(g, fw, b - 0.04, b, 0, hd, MAT.white);
+    wallPiece(g, fw, a, b, hd - 0.04, hd, MAT.white);
+    if (o.slide) {                           // sliding leaf on a top track, on side o.side (+1/-1 across the wall), parked towards o.slide (-1/+1 along)
+      const off = (w.t / 2 + 0.03) * (o.side || 1), L = b - a, a2 = o.slide < 0 ? a - L + 0.04 : b - 0.04, at = w.at + off;
+      const lw = Object.assign({}, w, { at, t: 0.04 });
+      const sl = new THREE.Group(); g.add(sl);
+      wallPiece(sl, lw, a2, a2 + L, 0.01, hd - 0.02, MAT.doorLeaf);
+      wallPiece(g, Object.assign({}, w, { at: at + 0.01 * (o.side || 1), t: 0.03 }), Math.min(a, a2) - 0.05, Math.max(b, a2 + L) + 0.05, hd, hd + 0.04, MAT.pipe);   // track
+      const hx = o.slide < 0 ? a2 + L - 0.08 : a2 + 0.06;
+      wallPiece(sl, Object.assign({}, w, { at: at + 0.025 * (o.side || 1), t: 0.012 }), hx, hx + 0.02, 0.9, 1.25, MAT.pipe);               // handle
+      const shift = (a - a2) + (o.slide < 0 ? 0 : 0.0);    // closed: leaf sits over the opening
+      DOORS.push({ obj: sl, leaf: sl, prop: w.axis === 'x' ? 'px' : 'pz', a0: shift, a1: 0, open: true, t: 1 });
+      return;
+    }
+    const len = b - a - 0.08, sg = o.flip ? 1 : -1, hh = hd - 0.06;
+    const dd = o.hinge === 'to' ? -1 : 1, hu = dd > 0 ? a + 0.04 : b - 0.04;   // hinge jamb: 'from' (default) or 'to'; leaf runs dd along the wall when closed
+    const piv = new THREE.Group(); g.add(piv);
+    if (w.axis === 'x') piv.position.set(hu, 0, w.at); else piv.position.set(w.at, 0, hu);
+    const leaf = new THREE.Group(); piv.add(leaf);
+    bx(leaf, MAT.doorLeaf, 0, 0.01, -0.02, len, hh, 0.02);
+    for (const sz of [-1, 1]) {                       // lever handles on both faces + rosettes
+      cyl(leaf, MAT.steel, 0.025, 0.012, len - 0.07, 1.0, sz * 0.026, 16).rotation.x = Math.PI / 2;
+      bx(leaf, MAT.steel, len - 0.08, 0.99, sz * 0.03, len - 0.06, 1.01, sz * 0.075);
+      bx(leaf, MAT.steel, len - 0.2, 0.99, sz * 0.065, len - 0.06, 1.01, sz * 0.08);
+      bx(leaf, MAT.steel, len - 0.085, 0.85, sz * 0.02, len - 0.055, 0.92, sz * 0.026);   // key plate
+    }
+    const ang = (vx, vz) => Math.atan2(-vz, vx);
+    const closed = w.axis === 'x' ? ang(dd, 0) : ang(0, dd), open = w.axis === 'x' ? ang(0, sg) : ang(-sg, 0);
+    let op = open; if (op - closed > Math.PI) op -= 2 * Math.PI; if (closed - op > Math.PI) op += 2 * Math.PI;
+    piv.rotation.y = op;
+    DOORS.push({ obj: piv, leaf, prop: 'rotY', a0: closed, a1: op, open: true, t: 1 });
+    return;
+  }
+  if (kind === 'door_ext') {
+    wallPiece(g, Object.assign({}, w, { t: 0.07 }), a + 0.03, b - 0.03, s, hd - 0.03, MAT.door);
+    const hx = w.axis === 'x';
+    const hp = hx ? [b - 0.15, w.at + 0.06] : [w.at + 0.06, b - 0.15];
+    pbx(g, MAT.steel, hp[0] - 0.02, hp[1] - 0.02, 1.0, hp[0] + 0.02, hp[1] + 0.02, 1.4);
+    return;
+  }
+  const fr = 0.06, ww = Object.assign({}, w, { t: 0.09 });
+  wallPiece(g, ww, a, a + fr, s, hd, MAT.frame); wallPiece(g, ww, b - fr, b, s, hd, MAT.frame);
+  wallPiece(g, ww, a, b, s, s + fr, MAT.frame); wallPiece(g, ww, a, b, hd - fr, hd, MAT.frame);
+  if (kind === 'glassdoor' || b - a > 1.15) { const m = (a + b) / 2; wallPiece(g, ww, m - fr / 2, m + fr / 2, s, hd, MAT.frame); }
+  const gl = wallPiece(g, Object.assign({}, w, { t: 0.02 }), a + fr, b - fr, s + fr, hd - fr, MAT.glass);
+  gl.castShadow = false;
+  if (o.french) {    // floor-to-ceiling window: glass barrier + black rail outside
+    const inner = w.axis === 'x' ? (w.at < 4 ? 1 : -1) : (w.at < 2 ? 1 : -1);
+    const e = w.at - inner * (w.t / 2 + 0.04);
+    const P0 = w.axis === 'x' ? [a + 0.05, e] : [e, a + 0.05], P1 = w.axis === 'x' ? [b - 0.05, e] : [e, b - 0.05];
+    pbx(g, MAT.glass, P0[0] - (w.axis === 'y' ? 0.01 : 0), P0[1] - (w.axis === 'x' ? 0.01 : 0), 0.05, P1[0] + (w.axis === 'y' ? 0.01 : 0), P1[1] + (w.axis === 'x' ? 0.01 : 0), 1.0).castShadow = false;
+    tube(g, MAT.pipe, [P0[0], 1.0, P0[1]], [P1[0], 1.0, P1[1]], 0.02);
+  }
+  if (s > 0.3) {     // window sill (inside)
+    const inner = w.axis === 'x' ? (w.at < 4 ? 1 : -1) : (w.at < 2 ? 1 : -1);
+    const e = w.at + inner * w.t / 2;
+    if (w.axis === 'x') pbx(g, MAT.white, a - 0.03, e - inner * 0.02, s - 0.03, b + 0.03, e + inner * 0.05, s);
+    else pbx(g, MAT.white, e - inner * 0.02, a - 0.03, s - 0.03, e + inner * 0.05, b + 0.03, s);
+  }
+}
+function tube(parent, m, p0, p1, r) {
+  const a = new THREE.Vector3(...p0), b = new THREE.Vector3(...p1), L = a.distanceTo(b);
+  const me = mesh(new THREE.CylinderGeometry(r, r, L, 12), m);
+  me.position.copy(a).add(b).multiplyScalar(0.5);
+  me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  parent.add(me); return me;
+}
+function pipeRailing(g, rl) {
+  // black steel pipes: posts, handrail and one middle rail following the profile.
+  // rl.face (+1/-1): the posts are side-mounted to the stair / slab face on that side (across the axis) and run down past it
+  const P3 = (u, z, o = 0) => (rl.axis === 'y' ? [rl.at + o, z, u] : [u, z, rl.at + o]);
+  const P = rl.profile, H = rl.height, step = rl.post_step ?? 0.5, drop = rl.face ? (rl.drop ?? 0.2) : 0;
+  const posts = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const [u0, z0] = P[i], [u1, z1] = P[i + 1], n = Math.max(1, Math.ceil(Math.abs(u1 - u0) / step));
+    for (let k = 0; k < n; k++) posts.push([u0 + (u1 - u0) * k / n, z0 + (z1 - z0) * k / n]);
+    tube(g, MAT.pipe, P3(u0, z0 + H), P3(u1, z1 + H), 0.024);
+    tube(g, MAT.pipe, P3(u0, z0 + H * 0.5), P3(u1, z1 + H * 0.5), 0.014);
+  }
+  posts.push(P.at(-1));
+  const gap = rl.face ? Math.abs(rl.gap ?? 0.03) : 0;
+  for (const [u, z] of posts) {
+    tube(g, MAT.pipe, P3(u, z - drop), P3(u, z + H + 0.02), 0.02);
+    if (rl.face) for (const zz of [z - 0.05, z - drop + 0.04]) {                 // two fixing brackets into the side face
+      const a = P3(u, zz), b = P3(u, zz, rl.face * (gap + 0.005));
+      tube(g, MAT.pipe, a, b, 0.012);
+      const pl = rl.axis === 'y' ? [b[0], b[1], b[2]] : [b[0], b[1], b[2]];
+      const plate = rl.axis === 'y' ? bx(g, MAT.pipe, pl[0] - 0.004, zz - 0.04, u - 0.04, pl[0] + 0.004, zz + 0.04, u + 0.04)
+                                     : bx(g, MAT.pipe, u - 0.04, zz - 0.04, pl[2] - 0.004, u + 0.04, zz + 0.04, pl[2] + 0.004);
+    }
+  }
+}
+function buildWalls(fl, g) {
+  const roofy = new THREE.Group(); g.add(roofy); g.userData.roofy = roofy;   // sloped pieces under the roof (dormer corners, cheeks): hidden in the roofless floor view
+  for (const w of fl.walls) {
+    const m = w.ext ? MAT.ext : MAT.wall;
+    let H = w.h ?? fl.height;
+    if (w.top) {                       // wall cut to a top profile [[u, z], ...]; with openings: normal wall up to the lowest top point, profile panel above
+      const base = (w.openings || w.axis === 'x') ? Math.min(...w.top.map(p => p[1])) : 0;   // x-walls: straight part stays, only the sloped top hides in the roofless view
+      panel(w.axis === 'x' ? roofy : g, m, w.axis, w.at, w.t, [[w.from, base], [w.to, base], ...[...w.top].sort((p, q) => q[0] - p[0])]);
+      if (!base) continue; H = base; }
+    let cur = w.from;
+    for (const o of [...(w.openings || [])].sort((p, q) => p.from - q.from)) {
+      if (o.from > cur) wallPiece(g, w, cur, o.from, 0, H, m);
+      if (o.sill > 0) wallPiece(g, w, o.from, o.to, 0, o.sill, m);
+      if (o.head < H) wallPiece(g, w, o.from, o.to, o.head, H, m);
+      buildOpening(g, w, o, H);
+      cur = Math.max(cur, o.to);
+    }
+    if (cur < w.to) wallPiece(g, w, cur, w.to, 0, H, m);
+  }
+  for (const s of fl.roof_slopes || [])       // dormer cheek: vertical triangle between the sloped ceiling and the flat dormer ceiling (part of the walls)
+    panel(roofy, MAT.wall, 'y', s.x[0] + 0.05, 0.1, [[s.y_low, s.z_low], [s.y_high, s.z_high], [s.y_low, s.cheek_top ?? s.z_high]]);
+  for (const b of fl.boxes || []) {
+    const m = b.kind === 'wall' ? MAT.wall : MAT.white;
+    if (b.kind === 'counter') continue;            // kitchen counters come from furniture.json
+    pbx(g, m, b.min[0], b.min[1], b.min[2], b.max[0], b.max[1], b.max[2]);
+  }
+  for (const rl of fl.railings || []) {
+    const P = rl.profile;
+    if (rl.style === 'pipe') { pipeRailing(g, rl); continue; }
+    const pts = [...P.map(([u, z]) => [u, z]), ...[...P].reverse().map(([u, z]) => [u, z + rl.height])];
+    panel(g, MAT.glass, rl.axis, rl.at, rl.t, pts).castShadow = false;
+    for (let i = 0; i < P.length - 1; i++) {
+      const [u0, z0] = P[i], [u1, z1] = P[i + 1];
+      panel(g, MAT.oak, rl.axis, rl.at, 0.06, [[u0, z0 + rl.height], [u1, z1 + rl.height], [u1, z1 + rl.height + 0.05], [u0, z0 + rl.height + 0.05]]);
+    }
+  }
+}
+function splitPath(path, n) {
+  const segs = []; let total = 0;
+  for (let i = 0; i < path.length - 1; i++) { const a = new THREE.Vector2(...path[i]), b = new THREE.Vector2(...path[i + 1]); segs.push([a, b]); total += a.distanceTo(b); }
+  const at = d => { for (const [a, b] of segs) { const L = a.distanceTo(b); if (d <= L + 1e-9) return a.clone().lerp(b, L ? d / L : 0); d -= L; } return segs.at(-1)[1].clone(); };
+  const parts = [];
+  for (let i = 0; i < n; i++) {
+    const d0 = total * i / n, d1 = total * (i + 1) / n, pts = [at(d0)]; let acc = 0;
+    for (const [a, b] of segs) { acc += a.distanceTo(b); if (acc > d0 + 1e-6 && acc < d1 - 1e-6) pts.push(b.clone()); }
+    pts.push(at(d1)); parts.push(pts);
+  }
+  return parts;
+}
+function buildStairs(fl, g, rise) {
+  const st = fl.stairs; if (!st) return;
+  const r = rise / st.risers, [x0, x1] = st.width_x; let k = 0;
+  const winder = wd => { for (const pts of splitPath(wd.path, wd.steps)) { k++; prism(g, MAT.stairs, [wd.pivot, ...pts.map(p => [p.x, p.y])], Math.max(0, k * r - 0.32), k * r); } };
+  winder(st.start_winder);
+  const f = st.flight, d = (f.y_to - f.y_from) / f.steps;
+  for (let i = 0; i < f.steps; i++) { k++; pbx(g, MAT.stairs, x0, f.y_from + i * d, Math.max(0, k * r - 0.32), x1, f.y_from + (i + 1) * d, k * r); }
+  winder(st.end_winder);
+}
+function buildFloors(fl, g, idx) {
+  const floorG = new THREE.Group(); g.add(floorG);
+  fl.rooms.forEach((room, i) => {
+    for (const r of room.rects) {
+      const w = r[2] - r[0], d = r[3] - r[1];
+      const m = new THREE.MeshStandardMaterial({ map: texFor(room.finish === 'tile' ? TEX.tileFloor : TEX.wood, w, d), roughness: room.finish === 'tile' ? 0.35 : 0.6 });
+      const me = pbx(floorG, m, r[0], r[1], 0, r[2], r[3], 0.01 + 0.002 * i);
+      me.castShadow = false; me.userData.floorIdx = idx; floorMeshes.push(me);
+    }
+  });
+  const sl = fl.floor_slab;
+  if (sl) for (const r of sl.rects) pbx(g, MAT.slab, r[0], r[1], -sl.thickness, r[2], r[3], 0);
+}
+function buildCeilings(fl, g) {
+  const H = fl.height, t = fl.slab_above ?? 0.2;
+  for (const r of fl.ceiling_rects || []) pbx(g, MAT.slab, r[0], r[1], H, r[2], r[3], H + t);
+  for (const pl of fl.ceiling_polys || []) prism(g, MAT.slab, pl, H, H + t);
+  for (const tr of fl.ceiling_tris || []) {   // sloped facet (hip at the dormer corner): 3 points [x, y, z] of its underside, slab t thick
+    const v = [...tr.map(([x, y, z]) => [x, z, y]), ...tr.map(([x, y, z]) => [x, z + t, y])].flat();
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    geo.setIndex([0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 3, 2, 3, 0]); geo.computeVertexNormals();
+    const mm = MAT.slab.clone(); mm.side = THREE.DoubleSide; g.add(mesh(geo, mm));
+  }
+  for (const s of fl.roof_slopes || []) {
+    const [x0, x1] = s.x;
+    panel(g, MAT.slab, 'y', (x0 + x1) / 2, x1 - x0, [[s.y_low, s.z_low], [s.y_high, s.z_high], [s.y_high, s.z_high + 0.15], [s.y_low, s.z_low + 0.15]]);
+  }
+}
+function buildLabels(fl, g) {
+  for (const room of fl.rooms) {
+    const el = document.createElement('div'); el.className = 'lbl';
+    const setText = v => { el.innerHTML = `<b>${room.id} ${(v === 2 && room.ua2) || room.ua}</b><span>${room.area.toFixed(2)} m²</span>`; };
+    setText(1); if (room.ua2) VARIANT_LABELS.push(setText);
+    const o = new CSS2DObject(el); o.position.set(room.label[0], 0.3, room.label[1]); g.add(o);
+  }
+}
+
+// ------------------------------------------------------------------ furniture (local: x = width, z = depth, front = +z)
+const F = {};
+F.sofa = (g, w, d) => {
+  bx(g, MAT.dark, -w / 2 + 0.05, 0, -d / 2 + 0.05, w / 2 - 0.05, 0.1, d / 2 - 0.05);
+  bx(g, MAT.fabric, -w / 2, 0.1, -d / 2, w / 2, 0.42, d / 2);
+  bx(g, MAT.fabric, -w / 2, 0.1, -d / 2, w / 2, 0.82, -d / 2 + 0.22);
+  bx(g, MAT.fabric, -w / 2, 0.1, -d / 2, -w / 2 + 0.18, 0.62, d / 2);
+  bx(g, MAT.fabric, w / 2 - 0.18, 0.1, -d / 2, w / 2, 0.62, d / 2);
+  const n = Math.max(2, Math.round((w - 0.36) / 0.7)), cw = (w - 0.36) / n;
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + 0.18 + i * cw;
+    bx(g, MAT.fabric2, x + 0.01, 0.42, -d / 2 + 0.22, x + cw - 0.01, 0.52, d / 2 - 0.02);
+    bx(g, MAT.cushion, x + 0.05, 0.52, -d / 2 + 0.2, x + cw - 0.05, 0.78, -d / 2 + 0.34);
+  }
+};
+F.corner_sofa = (g, w, d, it) => {   // L-shaped sofa: main run along local x (back at -z), return at the +x end towards +z; it.w2 = return length
+  const w2 = it.w2 || 2.0, zr = -d / 2 + w2;                          // far edge of the return
+  const bt = it.back_t ?? 0.22, at = it.arm_t ?? 0.18, ra = it.return_arm !== false, ea = ra ? at : 0;   // back / arm thickness; arm at the return end?
+  const blk = (x0, z0, x1, z1) => { bx(g, MAT.dark, x0 + 0.05, 0, z0 + 0.05, x1 - 0.05, 0.1, z1 - 0.05); bx(g, MAT.fabric, x0, 0.1, z0, x1, 0.42, z1); };
+  blk(-w / 2, -d / 2, w / 2, d / 2); blk(w / 2 - d, d / 2, w / 2, zr);
+  bx(g, MAT.fabric, -w / 2, 0.1, -d / 2, w / 2, 0.82, -d / 2 + bt);              // back of the main run
+  bx(g, MAT.fabric, w / 2 - bt, 0.1, -d / 2, w / 2, 0.82, zr);                   // back of the return
+  bx(g, MAT.fabric, -w / 2, 0.1, -d / 2, -w / 2 + at, 0.62, d / 2);               // arm, main run end
+  if (ra) bx(g, MAT.fabric, w / 2 - d, 0.1, zr - at, w / 2, 0.62, zr);           // arm, return end
+  const run = (a, b, f) => {                                                     // seat + back cushions between a and b along the run
+    const n = Math.max(1, Math.round((b - a) / 0.7)), cw = (b - a) / n;
+    for (let i = 0; i < n; i++) f(a + i * cw, a + (i + 1) * cw);
+  };
+  run(-w / 2 + at, w / 2 - bt, (x0, x1) => { bx(g, MAT.fabric2, x0 + 0.01, 0.42, -d / 2 + bt, x1 - 0.01, 0.52, d / 2 - 0.02);
+    if (x1 < w / 2 - d + 0.05) bx(g, MAT.cushion, x0 + 0.05, 0.52, -d / 2 + bt - 0.02, x1 - 0.05, 0.78, -d / 2 + bt + 0.12); });
+  run(d / 2, zr - ea, (z0, z1) => { bx(g, MAT.fabric2, w / 2 - d + 0.02, 0.42, z0 + 0.01, w / 2 - bt, 0.52, z1 - 0.01);
+    bx(g, MAT.cushion, w / 2 - bt - 0.14, 0.52, z0 + 0.05, w / 2 - bt + 0.02, 0.78, z1 - 0.05); });
+  bx(g, MAT.cushion, w / 2 - bt - 0.2, 0.52, -d / 2 + bt - 0.02, w / 2 - bt + 0.02, 0.78, d / 2 - 0.05);   // corner cushion
+};
+F.coffee_table = (g, w, d) => { bx(g, MAT.oak, -w / 2, 0.36, -d / 2, w / 2, 0.40, d / 2); bx(g, MAT.dark, -w / 2 + 0.08, 0, -d / 2 + 0.08, w / 2 - 0.08, 0.36, d / 2 - 0.08); };
+F.tv_unit = (g, w, d) => {
+  bx(g, MAT.white, -w / 2, 0.15, -d / 2, w / 2, 0.5, d / 2);
+  bx(g, MAT.oak, -w / 2, 0.5, -d / 2, w / 2, 0.52, d / 2);
+  bx(g, MAT.black, -0.65, 0.95, -d / 2, 0.65, 1.7, -d / 2 + 0.04);
+};
+F.rug = (g, w, d, it) => { const m = std(new THREE.Color(it.color || '#cfc6b8'), { roughness: 1 }); bx(g, m, -w / 2, 0.012, -d / 2, w / 2, 0.022, d / 2, false).receiveShadow = true; };
+F.plant = (g) => {
+  cyl(g, MAT.pot, 0.17, 0.4, 0, 0, 0, 20, 0.2);
+  for (const [x, y, z, r] of [[0, 0.75, 0, 0.3], [0.12, 0.95, 0.05, 0.22], [-0.1, 1.05, -0.05, 0.2]]) {
+    const s = mesh(new THREE.IcosahedronGeometry(r, 1), MAT.green); s.position.set(x, y, z); g.add(s);
+  }
+};
+F.floor_lamp = (g) => { cyl(g, MAT.dark, 0.15, 0.03, 0, 0, 0); cyl(g, MAT.dark, 0.015, 1.45, 0, 0.03, 0); cyl(g, MAT.lamp, 0.2, 0.3, 0, 1.45, 0, 24, 0.14); };
+F.chair = (g, w = 0.45, d = 0.5) => {
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(g, MAT.dark, x * 0.19 - 0.015, 0, z * 0.2 - 0.015, x * 0.19 + 0.015, 0.45, z * 0.2 + 0.015);
+  bx(g, MAT.fabric, -0.22, 0.45, -0.23, 0.22, 0.5, 0.23);
+  bx(g, MAT.fabric, -0.22, 0.5, -0.25, 0.22, 0.9, -0.21);
+};
+F.dining_table = (g, w, d, it) => {
+  bx(g, MAT.oak, -w / 2, 0.72, -d / 2, w / 2, 0.76, d / 2);
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(g, MAT.dark, x * (w / 2 - 0.1) - 0.03, 0, z * (d / 2 - 0.1) - 0.03, x * (w / 2 - 0.1) + 0.03, 0.72, z * (d / 2 - 0.1) + 0.03);
+  const n = it.chairs || 0;
+  for (let i = 0; i < n; i++) for (const side of [-1, 1]) {
+    const c = new THREE.Group(); F.chair(c); c.position.set(-w / 2 + (i + 0.5) * w / n, 0, side * (d / 2 + 0.12));
+    c.rotation.y = side > 0 ? Math.PI : 0; g.add(c);
+  }
+};
+F.pendant = (g, w, d, it, fl) => { const H = fl.height; cyl(g, MAT.dark, 0.006, H - 1.65, 0, 1.65, 0, 6); cyl(g, MAT.dark, 0.05, 0.22, 0, 1.45, 0, 24, 0.18).material = MAT.dark;
+  const b = mesh(new THREE.SphereGeometry(0.05, 12, 8), MAT.lamp, false); b.position.set(0, 1.47, 0); g.add(b); };
+F.kitchen_base = (g, w, d, it) => {
+  bx(g, MAT.dark, -w / 2, 0, -d / 2, w / 2, 0.1, d / 2 - 0.06);
+  if (it.sink === undefined) {
+    bx(g, MAT.white, -w / 2, 0.1, -d / 2, w / 2, 0.86, d / 2 - 0.02);
+    bx(g, MAT.stone, -w / 2, 0.86, -d / 2, w / 2, 0.9, d / 2);
+  } else {                               // undermount sink: worktop and carcass cut around a recessed steel bowl
+    const sw = (it.sink_w || 0.52) / 2, s0 = it.sink - sw, s1 = it.sink + sw, z0 = -0.17, z1 = 0.19, bot = 0.7;
+    const around = (m, y0, y1, zf) => { bx(g, m, -w / 2, y0, -d / 2, s0, y1, zf); bx(g, m, s1, y0, -d / 2, w / 2, y1, zf);
+      bx(g, m, s0, y0, -d / 2, s1, y1, z0); bx(g, m, s0, y0, z1, s1, y1, zf); };
+    bx(g, MAT.white, -w / 2, 0.1, -d / 2, w / 2, bot, d / 2 - 0.02);
+    around(MAT.white, bot, 0.86, d / 2 - 0.02); around(MAT.stone, 0.86, 0.9, d / 2);
+    const st = std(0xa9adb2, { metalness: 0.6, roughness: 0.35 });
+    bx(g, st, s0, bot, z0, s1, bot + 0.01, z1);                                     // bowl bottom
+    bx(g, st, s0, bot, z0, s0 + 0.01, 0.9, z1); bx(g, st, s1 - 0.01, bot, z0, s1, 0.9, z1);
+    bx(g, st, s0, bot, z0, s1, 0.9, z0 + 0.01); bx(g, st, s0, bot, z1 - 0.01, s1, 0.9, z1);
+    cyl(g, MAT.dark, 0.035, 0.003, it.sink, bot + 0.01, 0.02, 16);                   // drain
+  }
+  const fl_ = it.filler || 0;
+  let mods = it.modules;                 // explicit module widths from the -x end, else 60 cm modules
+  if (!mods) { const n = Math.max(1, Math.round((w - fl_) / 0.6)); mods = Array(n).fill((w - fl_) / n); }
+  if (fl_) bx(g, MAT.dark, -w / 2 + fl_ - 0.002, 0.12, d / 2 - 0.02, -w / 2 + fl_ + 0.002, 0.84, d / 2 - 0.015, false);
+  let x = -w / 2 + fl_;
+  mods.forEach((cw, i) => {
+    if (i) bx(g, MAT.dark, x - 0.002, 0.12, d / 2 - 0.02, x + 0.002, 0.84, d / 2 - 0.015, false);
+    bx(g, MAT.steel, x + cw / 2 - 0.12, 0.78, d / 2 - 0.015, x + cw / 2 + 0.12, 0.795, d / 2 + 0.01, false);
+    x += cw;
+  });
+  const ringAt = (cx, cz, r) => { const ring = mesh(new THREE.RingGeometry(r - 0.006, r, 32), std(0x555555), false); ring.rotation.x = -Math.PI / 2; ring.position.set(cx, 0.907, cz); g.add(ring); };
+  if (it.hob !== undefined && it.hob_split !== undefined) {   // two 30 cm two-burner domino hobs with a strip of worktop between
+    const gap = it.hob_split;
+    for (const sgn of [-1, 1]) { const cx = it.hob + sgn * (gap / 2 + 0.15);
+      bx(g, MAT.black, cx - 0.15, 0.9, -0.25, cx + 0.15, 0.905, 0.25, false);
+      ringAt(cx, -0.11, sgn < 0 ? 0.09 : 0.075); ringAt(cx, 0.12, sgn < 0 ? 0.07 : 0.085); }
+  } else if (it.hob !== undefined) { bx(g, MAT.black, it.hob - 0.3, 0.9, -0.25, it.hob + 0.3, 0.905, 0.25, false);
+    for (const [x, z, r] of [[-0.14, -0.1, 0.09], [0.14, -0.1, 0.07], [-0.14, 0.12, 0.07], [0.14, 0.12, 0.09]]) ringAt(it.hob + x, z, r); }
+  if (it.oven !== undefined) { bx(g, MAT.black, it.oven - 0.29, 0.2, d / 2 - 0.02, it.oven + 0.29, 0.76, d / 2 + 0.005);
+    bx(g, MAT.steel, it.oven - 0.25, 0.7, d / 2, it.oven + 0.25, 0.715, d / 2 + 0.03); }
+  if (it.dishwasher !== undefined) bx(g, std(0xe9e9e7), it.dishwasher - 0.29, 0.12, d / 2 - 0.02, it.dishwasher + 0.29, 0.84, d / 2 + 0.002);
+  if (it.sink !== undefined) {
+    cyl(g, MAT.steel, 0.02, 0.32, it.sink, 0.9, -0.24); bx(g, MAT.steel, it.sink - 0.015, 1.18, -0.24, it.sink + 0.015, 1.21, -0.06);
+  }
+};
+F.kitchen_wall = (g, w, d, it) => {
+  bx(g, MAT.white, -w / 2, 1.45, -d / 2, w / 2, 2.15, d / 2);
+  const fl_ = it.filler || 0, n = Math.max(1, Math.round((w - fl_) / 0.6)), cw = (w - fl_) / n;   // 60 cm doors
+  for (let i = fl_ ? 0 : 1; i < n; i++) bx(g, MAT.dark, -w / 2 + fl_ + i * cw - 0.002, 1.47, d / 2, -w / 2 + fl_ + i * cw + 0.002, 2.13, d / 2 + 0.003, false);
+  bx(g, MAT.lamp, -w / 2 + 0.05, 1.44, -d / 2 + 0.05, w / 2 - 0.05, 1.45, -d / 2 + 0.1, false);
+};
+F.fridge = (g, w, d, it) => { bx(g, MAT.white, -w / 2, 0, -d / 2, w / 2, it.h || 2.0, d / 2); bx(g, MAT.dark, -w / 2 + 0.01, 1.3, d / 2, w / 2 - 0.01, 1.305, d / 2 + 0.003, false);
+  bx(g, MAT.steel, w / 2 - 0.08, 0.9, d / 2, w / 2 - 0.06, 1.25, d / 2 + 0.03); bx(g, MAT.steel, w / 2 - 0.08, 1.35, d / 2, w / 2 - 0.06, 1.6, d / 2 + 0.03); };
+F.hood = (g, w, d, it, fl) => {
+  if (it.round) {                       // big round black pipe hood from the ceiling
+    const r = it.round / 2, z0 = it.z0 ?? 1.6;
+    cyl(g, MAT.pipe, r, fl.height - z0, 0, z0, 0, 48);                 // hood body up to the ceiling
+    cyl(g, MAT.dark, r - 0.02, 0.005, 0, z0 - 0.004, 0, 48);
+    if (it.duct) {                      // separate black loft duct: out of the kitchen-side face of the hood, then under the ceiling to the opening
+      const rd = 0.075, zd = it.duct_z ?? 2.55;
+      const path = Array.isArray(it.duct[0]) ? it.duct : [[0, it.duct[1]], it.duct];   // route points relative to the hood centre (plan x, y)
+      const pts = [[0, zd, r - 0.02], ...path.map(([x, y]) => [x, zd, y])];
+      for (let i = 0; i < pts.length - 1; i++) tube(g, MAT.pipe, pts[i], pts[i + 1], rd);
+      for (const p of pts.slice(1, -1)) { const j = mesh(new THREE.SphereGeometry(rd, 16, 12), MAT.pipe); j.position.set(...p); g.add(j); }   // elbows
+      tube(g, MAT.pipe, [0, zd, r - 0.01], [0, zd, r + 0.02], rd + 0.03);                                        // collar on the hood
+      for (let i = 1; i < pts.length; i++) {                           // joint rings along the duct
+        const [a, b] = [pts[i - 1], pts[i]];
+        const n = Math.floor(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.35);
+        for (let k = 1; k <= n; k++) { const t = k / (n + 1), q = u => [a[0] + (b[0] - a[0]) * u, zd, a[2] + (b[2] - a[2]) * u]; tube(g, MAT.dark, q(t - 0.012), q(t + 0.012), rd + 0.008); }
+      }
+      const e = pts.at(-1), p0 = pts.at(-2), L = Math.hypot(e[0] - p0[0], e[2] - p0[2]);
+      tube(g, MAT.pipe, [e[0] - (e[0] - p0[0]) / L * 0.015, zd, e[2] - (e[2] - p0[2]) / L * 0.015], e, rd + 0.035);   // wall flange at the opening
+    }
+    return;
+  } bx(g, MAT.steel, -w / 2, 1.55, -d / 2, w / 2, 1.65, d / 2); bx(g, MAT.steel, -0.13, 1.65, -0.13, 0.13, fl.height, 0.13); };
+F.shelves = (g, w, d, it) => {
+  const h = it.h || 2.0;
+  bx(g, MAT.oak, -w / 2, 0, -d / 2, -w / 2 + 0.02, h, d / 2); bx(g, MAT.oak, w / 2 - 0.02, 0, -d / 2, w / 2, h, d / 2);
+  const r = rnd(5);
+  for (let i = 0; i < 5; i++) { const y = 0.1 + i * (h - 0.1) / 4.5; bx(g, MAT.oak, -w / 2, y, -d / 2, w / 2, y + 0.02, d / 2);
+    if (i < 4) for (let x = -w / 2 + 0.06; x < w / 2 - 0.12; x += 0.12 + r() * 0.08) bx(g, std(new THREE.Color().setHSL(r(), 0.35, 0.6)), x, y + 0.02, -d / 2 + 0.05, x + 0.09, y + 0.12 + r() * 0.15, d / 2 - 0.08); }
+};
+F.pantry_shelves = (g, w, d, it) => {   // floor-to-ceiling pantry rack; it.bay = free height at the bottom (cleaning bay), it.cleaning = mops/buckets in the bay
+  const h = it.h || 2.6, bay = it.bay || 0, r = rnd(Math.round(w * 100 + d * 10 + h));
+  bx(g, MAT.oak, -w / 2, 0, -d / 2, -w / 2 + 0.02, h, d / 2); bx(g, MAT.oak, w / 2 - 0.02, 0, -d / 2, w / 2, h, d / 2);
+  const lv = []; let y = bay ? bay : 0.08; const step = it.step || 0.4;
+  while (y < h - 0.05) { lv.push(y); y += step; } lv.push(h - 0.02);
+  const pal = [0xd9c7a1, 0xc65b4a, 0x6f8f5a, 0xe8e2d4, 0x9a7b5a, 0x5a7a9a, 0xd8a440];
+  lv.forEach((y, i) => {
+    bx(g, MAT.oak, -w / 2, y, -d / 2, w / 2, y + 0.02, d / 2);
+    if (i === lv.length - 1) return;
+    const top = Math.min(lv[i + 1] - y - 0.06, 0.3);
+    for (let x = -w / 2 + 0.05; x < w / 2 - 0.1; ) {
+      const k = r(), c = std(pal[Math.floor(r() * pal.length)], { roughness: 0.6 });
+      if (k < 0.4) { const rr = 0.04 + r() * 0.02, hh = Math.min(top, 0.12 + r() * 0.1); cyl(g, c, rr, hh, x + rr, y + 0.02, -d / 2 + 0.03 + rr + r() * (d - 0.1 - 2 * rr), 12);
+        cyl(g, MAT.steel, rr * 0.95, 0.015, x + rr, y + 0.02 + hh, 0, 12).position.z = g.children.at(-2).position.z; x += rr * 2 + 0.03; }
+      else if (k < 0.75) { const bw = 0.12 + r() * 0.12, hh = Math.min(top, 0.12 + r() * 0.15); bx(g, c, x, y + 0.02, -d / 2 + 0.03, x + bw, y + 0.02 + hh, d / 2 - 0.03); x += bw + 0.02; }
+      else { const rr = 0.035, hh = Math.min(top, 0.25 + r() * 0.05); cyl(g, c, rr, hh, x + rr, y + 0.02, 0, 10); x += rr * 2 + 0.02; }
+    }
+  });
+  if (it.cleaning && bay) {                       // cleaning bay: bucket with mop, broom, dustpan, spray bottles on the floor
+    const blue = std(0x3f7cc2, { roughness: 0.5 }), grey = std(0x8a8f96), yel = std(0xe6c23a, { roughness: 0.7 });
+    const bxc = -w / 2 + 0.17;
+    cyl(g, blue, 0.12, 0.26, bxc, 0, 0, 20, 0.14);                          // bucket
+    bx(g, grey, bxc - 0.09, 0.24, -0.05, bxc + 0.09, 0.28, 0.1);             // wringer
+    tube(g, MAT.steel, [bxc, 0.08, 0], [bxc + 0.04, bay - 0.05, -d / 2 + 0.05], 0.012);   // mop stick
+    bx(g, std(0xddd6c8, { roughness: 1 }), bxc - 0.12, 0.04, -0.05, bxc + 0.12, 0.08, 0.06);
+    const bxb = w / 2 - 0.12;
+    tube(g, yel, [bxb, 0.1, 0.02], [bxb - 0.05, bay - 0.08, -d / 2 + 0.04], 0.012);            // broom stick
+    bx(g, std(0x2b2b2b, { roughness: 1 }), bxb - 0.14, 0, -0.02, bxb + 0.14, 0.1, 0.06);    // broom head
+    bx(g, yel, bxb - 0.13, 0.25, -d / 2 + 0.02, bxb + 0.13, 0.27, -d / 2 + 0.2).rotation.x = -1.2;   // dustpan leaning
+    for (const [x, c] of [[0.0, 0x4caf7d], [0.08, 0xe15b64]]) { cyl(g, std(c, { roughness: 0.4 }), 0.035, 0.22, x, 0, 0.08, 12); bx(g, MAT.white, x - 0.015, 0.22, 0.06, x + 0.015, 0.27, 0.12); }
+  }
+};
+F.chest_freezer = (g, w, d, it) => {    // horizontal chest freezer, lid on top, handle at the front (+z)
+  const h = it.h || 0.85, fz = std(0xf4f5f6, { roughness: 0.35 });
+  bx(g, MAT.dark, -w / 2 + 0.03, 0, -d / 2 + 0.03, w / 2 - 0.03, 0.05, d / 2 - 0.03);
+  bx(g, fz, -w / 2, 0.05, -d / 2, w / 2, h - 0.06, d / 2);
+  bx(g, fz, -w / 2, h - 0.055, -d / 2, w / 2, h, d / 2 + 0.01);            // lid
+  bx(g, MAT.dark, -w / 2, h - 0.062, -d / 2, w / 2, h - 0.055, d / 2 + 0.005, false);
+  bx(g, MAT.dark, -0.2, h - 0.09, d / 2 + 0.01, 0.2, h - 0.06, d / 2 + 0.03); // handle
+  bx(g, MAT.dark, w / 2 - 0.18, 0.12, d / 2, w / 2 - 0.06, 0.16, d / 2 + 0.005, false);   // thermostat panel
+};
+F.wardrobe = (g, w, d, it) => {        // it.steps = per-module heights (from -x) for a stepped wardrobe under a sloped ceiling
+  const n = it.steps ? it.steps.length : Math.max(2, Math.round(w / 0.5)), cw = w / n;
+  for (let i = 0; i < n; i++) { const x = -w / 2 + i * cw, h = it.steps ? it.steps[i] : (it.h || 2.3);
+    bx(g, MAT.white, x, 0, -d / 2, x + cw, h, d / 2 - 0.02);
+    bx(g, std(0xeceae5, { roughness: 0.5 }), x + 0.004, 0.05, d / 2 - 0.02, x + cw - 0.004, h - 0.01, d / 2);
+    const hx = i % 2 ? x + 0.06 : x + cw - 0.06, hy = Math.min(0.9, h - 0.6); bx(g, MAT.dark, hx - 0.008, hy, d / 2, hx + 0.008, hy + 0.4, d / 2 + 0.025, false); }
+};
+F.bench = (g, w, d) => { bx(g, MAT.oak, -w / 2, 0.42, -d / 2, w / 2, 0.46, d / 2); bx(g, MAT.white, -w / 2 + 0.02, 0.05, -d / 2, w / 2 - 0.02, 0.42, d / 2 - 0.02);
+  for (const x of [-0.25, 0.25]) bx(g, MAT.white, x - 0.1, 1.6, -d / 2, x + 0.1, 1.62, -d / 2 + 0.05); };
+F.mirror = (g, w, d, it) => { bx(g, MAT.mirror, -w / 2, it.z0, -0.01, w / 2, it.z1, 0.01); };
+F.bed = (g, w, d, it) => {             // back (-z) = head end; it.headboard = thick headboard with a shelf on top (m)
+  const hb = it.headboard || 0, z0 = -d / 2 + hb;                     // mattress starts after the headboard
+  bx(g, MAT.oak, -w / 2, 0.08, z0, w / 2, 0.3, d / 2);
+  bx(g, MAT.linen, -w / 2 + 0.03, 0.3, z0 + 0.05, w / 2 - 0.03, 0.52, d / 2 - 0.02);
+  if (hb) {
+    bx(g, std(0x9a9086, { roughness: 1 }), -w / 2, 0.08, -d / 2, w / 2, 1.0, z0);    // upholstered front
+    bx(g, MAT.oak, -w / 2 - 0.03, 1.0, -d / 2, w / 2 + 0.03, 1.03, z0 + 0.01);         // shelf on top
+    bx(g, std(0x3d5a80), -w / 2 + 0.15, 1.03, -d / 2 + 0.02, -w / 2 + 0.19, 1.25, z0 - 0.02);   // books
+    bx(g, std(0xe07a5f), -w / 2 + 0.19, 1.03, -d / 2 + 0.02, -w / 2 + 0.22, 1.23, z0 - 0.02);
+    cyl(g, MAT.lamp, 0.04, 0.12, w / 2 - 0.25, 1.03, -d / 2 + hb / 2, 16);
+  } else bx(g, std(0x9a9086, { roughness: 1 }), -w / 2 - 0.03, 0.08, -d / 2 - 0.08, w / 2 + 0.03, 1.05, -d / 2);
+  bx(g, MAT.duvet, -w / 2 + 0.01, 0.52, z0 + 0.6, w / 2 - 0.01, 0.6, d / 2);
+  const n = w > 1.3 ? 2 : 1, pw = (w - 0.2) / n;
+  for (let i = 0; i < n; i++) bx(g, MAT.linen, -w / 2 + 0.1 + i * pw + 0.03, 0.52, z0 + 0.1, -w / 2 + 0.1 + (i + 1) * pw - 0.03, 0.66, z0 + 0.45);
+};
+F.nightstand = (g, w, d) => { bx(g, MAT.oak, -w / 2, 0, -d / 2, w / 2, 0.5, d / 2); cyl(g, MAT.dark, 0.06, 0.02, 0, 0.5, 0); cyl(g, MAT.dark, 0.01, 0.3, 0, 0.52, 0); cyl(g, MAT.lamp, 0.11, 0.16, 0, 0.75, 0, 20, 0.08); };
+F.desk = (g, w, d, it) => { bx(g, MAT.oak, -w / 2, 0.72, -d / 2, w / 2, 0.75, d / 2);
+  for (const x of [-1, 1]) bx(g, MAT.dark, x * (w / 2 - 0.04) - 0.02, 0, -d / 2 + 0.05, x * (w / 2 - 0.04) + 0.02, 0.72, d / 2 - 0.05);
+  if (!it.plain) bx(g, MAT.black, -0.25, 0.75, -d / 2 + 0.08, 0.25, 1.05, -d / 2 + 0.1); };   // monitor
+F.toilet = (g, w, d, it) => {                          // wall-hung WC on a concealed frame (back = -z); seat at 0.41 m
+  const fw = it.frame ?? w;                             // installation (frame) width; w = bowl width
+  const fm = it.tiled ? new THREE.MeshStandardMaterial({ map: texFor(TEX.tileWall, fw, 1.2), roughness: 0.2 }) : MAT.white;   // console in the wall tiles
+  const fo = it.frame_off || 0;                         // frame centre offset from the bowl along local x
+  bx(g, fm, fo - fw / 2, 0, -d / 2, fo + fw / 2, 1.2, -d / 2 + 0.2);
+  bx(g, MAT.steel, -0.12, 0.95, -d / 2 + 0.2, 0.12, 1.1, -d / 2 + 0.21, false);   // flush plate
+  const bowl = mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.2, 28), MAT.ceramic);
+  bowl.scale.set(1, 1, 1.45); bowl.position.set(0, 0.29, -d / 2 + 0.2 + 0.27); g.add(bowl);
+  bx(g, MAT.ceramic, -0.15, 0.22, -d / 2 + 0.2, 0.15, 0.39, -d / 2 + 0.3);
+  const seat = mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.025, 28), MAT.ceramic); seat.scale.set(1, 1, 1.45); seat.position.set(0, 0.4, -d / 2 + 0.2 + 0.27); g.add(seat);
+  if (it && it.hygienic) {                              // hygienic (bidet) shower on the frame, beside the bowl
+    const x = Math.min(fo + fw / 2 - 0.1, 0.32), z = -d / 2 + 0.2;   // right beside the bowl, even on a wide console
+    bx(g, MAT.steel, x - 0.04, 0.78, z, x + 0.04, 0.86, z + 0.05);
+    cyl(g, MAT.steel, 0.012, 0.13, x, 0.62, z + 0.06);
+    tube(g, MAT.dark, [x, 0.78, z + 0.05], [x, 0.62, z + 0.06], 0.006);
+  }
+};
+F.small_basin = (g, w, d) => { bx(g, MAT.ceramic, -w / 2, 0.74, -d / 2, w / 2, 0.86, d / 2); bx(g, MAT.water, -w / 2 + 0.04, 0.861, -d / 2 + 0.06, w / 2 - 0.04, 0.862, d / 2 - 0.04, false);
+  cyl(g, MAT.steel, 0.012, 0.16, 0, 0.86, -d / 2 + 0.03); };
+F.vanity = (g, w, d) => {
+  bx(g, MAT.oak, -w / 2, 0.35, -d / 2, w / 2, 0.82, d / 2);
+  bx(g, MAT.ceramic, -w / 2, 0.82, -d / 2, w / 2, 0.88, d / 2 + 0.01);
+  bx(g, MAT.water, -w / 2 + 0.12, 0.881, -d / 2 + 0.1, w / 2 - 0.12, 0.882, d / 2 - 0.06, false);
+  cyl(g, MAT.steel, 0.014, 0.22, 0, 0.88, -d / 2 + 0.05); bx(g, MAT.steel, -0.012, 1.08, -d / 2 + 0.04, 0.012, 1.1, -d / 2 + 0.17);
+  bx(g, MAT.mirror, -w / 2 + 0.05, 1.1, -d / 2, w / 2 - 0.05, 1.9, -d / 2 + 0.02);
+  bx(g, MAT.lamp, -w / 2 + 0.05, 1.92, -d / 2, w / 2 - 0.05, 1.95, -d / 2 + 0.06, false);
+};
+F.bathtub = (g, w, d) => {
+  bx(g, MAT.ceramic, -w / 2, 0, -d / 2, w / 2, 0.56, d / 2);
+  bx(g, std(0xe8eef1, { roughness: 0.1 }), -w / 2 + 0.07, 0.4, -d / 2 + 0.07, w / 2 - 0.07, 0.561, d / 2 - 0.07, false);
+  bx(g, MAT.water, -w / 2 + 0.07, 0.5, -d / 2 + 0.07, w / 2 - 0.07, 0.505, d / 2 - 0.07, false);
+  const sc = bx(g, MAT.glass, w / 2 - 0.85, 0.56, d / 2 - 0.02, w / 2 - 0.05, 2.0, d / 2); sc.castShadow = false;            // glass screen
+  bx(g, MAT.steel, w / 2 - 0.86, 0.56, d / 2 - 0.025, w / 2 - 0.84, 2.0, d / 2 + 0.005);
+  cyl(g, MAT.steel, 0.012, 1.4, w / 2 - 0.3, 0.6, -d / 2 + 0.03);
+  cyl(g, MAT.steel, 0.09, 0.015, w / 2 - 0.3, 2.0, -d / 2 + 0.12);
+  bx(g, MAT.steel, w / 2 - 0.31, 1.99, -d / 2 + 0.02, w / 2 - 0.29, 2.01, -d / 2 + 0.12);
+};
+F.washing_machine = (g, w, d) => { bx(g, MAT.white, -w / 2, 0, -d / 2, w / 2, 0.85, d / 2);
+  const door = mesh(new THREE.TorusGeometry(0.17, 0.025, 10, 32), MAT.steel); door.position.set(0, 0.45, d / 2 + 0.01); g.add(door);
+  const gl = mesh(new THREE.CircleGeometry(0.16, 32), std(0x334455, { roughness: 0.1 }), false); gl.position.set(0, 0.45, d / 2 + 0.005); g.add(gl);
+  bx(g, MAT.dark, -w / 2 + 0.04, 0.74, d / 2, w / 2 - 0.04, 0.8, d / 2 + 0.005, false); };
+F.towel_radiator = (g, w, d) => { for (const x of [-w / 2, w / 2 - 0.03]) bx(g, MAT.white, x, 0.3, -0.03, x + 0.03, 1.5, 0.03);
+  for (let y = 0.35; y < 1.5; y += 0.1) bx(g, MAT.white, -w / 2, y, -0.012, w / 2, y + 0.022, 0.012); };
+
+F.dresser = (g, w, d, it) => {        // chest of drawers; long ones are split into ~0.8 m modules
+  const h = it.h || 0.85, n = Math.max(1, Math.round(w / 0.8)), mw = w / n;
+  bx(g, MAT.white, -w / 2, 0.05, -d / 2, w / 2, h, d / 2); bx(g, MAT.oak, -w / 2, h, -d / 2, w / 2, h + 0.03, d / 2);
+  for (let m = 1; m < n; m++) bx(g, MAT.dark, -w / 2 + m * mw - 0.003, 0.05, d / 2, -w / 2 + m * mw + 0.003, h, d / 2 + 0.003, false);
+  for (let i = 1; i < 3; i++) bx(g, MAT.dark, -w / 2 + 0.01, 0.05 + i * (h - 0.05) / 3 - 0.003, d / 2, w / 2 - 0.01, 0.05 + i * (h - 0.05) / 3 + 0.003, d / 2 + 0.003, false);
+  for (let m = 0; m < n; m++) { const cx = -w / 2 + (m + 0.5) * mw;
+    for (let i = 0; i < 3; i++) bx(g, MAT.steel, cx - 0.12, 0.05 + (i + 0.6) * (h - 0.05) / 3, d / 2, cx + 0.12, 0.05 + (i + 0.6) * (h - 0.05) / 3 + 0.015, d / 2 + 0.02, false); }
+};
+F.bar_top = (g, w, d) => { bx(g, MAT.stone, -w / 2, 0.86, -d / 2, w / 2, 0.9, d / 2); };
+F.bar_stool = (g) => {                 // bar chair with a backrest: 4 black legs, footrest, upholstered seat; back on -z (away from the bar)
+  const legs = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+  for (const [x, z] of legs) tube(g, MAT.pipe, [x * 0.2, 0, z * 0.2], [x * 0.17, 0.64, z * 0.17], 0.012);
+  for (const [a, b] of [[0, 1], [1, 3], [3, 2], [2, 0]]) {          // footrest frame at 0.28
+    const p = (k) => [legs[k][0] * 0.193, 0.28, legs[k][1] * 0.193]; tube(g, MAT.pipe, p(a), p(b), 0.009); }
+  bx(g, MAT.pipe, -0.2, 0.63, -0.2, 0.2, 0.65, 0.2);
+  bx(g, MAT.fabric, -0.21, 0.65, -0.21, 0.21, 0.71, 0.21);
+  for (const x of [-0.17, 0.17]) tube(g, MAT.pipe, [x, 0.64, -0.17], [x, 1.02, -0.2], 0.011);
+  bx(g, MAT.fabric, -0.21, 0.8, -0.235, 0.21, 1.03, -0.195);
+};
+F.office_chair = (g) => {
+  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; tube(g, MAT.pipe, [0, 0.06, 0], [Math.sin(a) * 0.3, 0.04, Math.cos(a) * 0.3], 0.015); }
+  cyl(g, MAT.steel, 0.025, 0.4, 0, 0.05, 0);
+  bx(g, MAT.dark, -0.24, 0.45, -0.24, 0.24, 0.52, 0.24);
+  bx(g, MAT.dark, -0.22, 0.6, -0.27, 0.22, 1.1, -0.22);
+};
+F.shower = (g, w, d, it) => {      // walk-in shower; back (-z) = wall; front (+z) glass towards the room
+  const ent = it.entrance ?? 0.6, con = it.console ?? 0;
+  const e0 = it.entrance_center ? -ent / 2 : -w / 2, e1 = e0 + ent;    // entrance opening along local x
+  const H0 = it.raise ?? 0.03;
+  if (it.envelope) {                     // tiled tray raised H0, tiles cut "envelope"-style: four slopes from the corners down to a centre drain
+    const tm = new THREE.MeshStandardMaterial({ map: TEX.tileFloor, roughness: 0.35 }), yc = H0 - 0.012;
+    const sideM = new THREE.MeshStandardMaterial({ map: texFor(TEX.tileWall, 1, 1), roughness: 0.25 });
+    bx(g, sideM, -w / 2, 0, -d / 2, w / 2, yc - 0.002, d / 2);                                  // tray body below the slopes
+    for (const [x0, z0, x1, z1] of [[-w / 2, -d / 2, w / 2, -d / 2 + 0.004], [-w / 2, d / 2 - 0.004, w / 2, d / 2], [-w / 2, -d / 2, -w / 2 + 0.004, d / 2], [w / 2 - 0.004, -d / 2, w / 2, d / 2]])
+      bx(g, sideM, x0, 0, z0, x1, H0 - 0.001, z1);                                              // tiled 5 cm rim
+    const C = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]], pos = [], uv = [];
+    for (let i = 0; i < 4; i++) { const a = C[i], b = C[(i + 1) % 4];
+      for (const [x, y, z] of [[a[0], H0, a[1]], [0, yc, 0], [b[0], H0, b[1]]]) { pos.push(x, y, z); uv.push(x / 0.6, -z / 0.6); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+    const top = mesh(geo, tm); top.material.side = THREE.DoubleSide; g.add(top);
+    for (const [x, z] of C) tube(g, MAT.dark, [x * 0.995, H0 + 0.001, z * 0.99], [0, yc + 0.001, 0], 0.0025);   // diagonal cut lines
+    bx(g, MAT.steel, -0.06, yc - 0.002, -0.06, 0.06, yc + 0.003, 0.06, false);                               // point drain
+  } else {
+    bx(g, MAT.ceramic, -w / 2, 0, -d / 2, w / 2, 0.03, d / 2);
+    bx(g, MAT.steel, -w / 2 + 0.1, 0.031, -d / 2 + 0.06, w / 2 - 0.1, 0.033, -d / 2 + 0.12, false);      // linear drain
+  }
+  const G = (x0, y0, x1, y1) => { if (x1 - x0 < 0.01) return; const p = bx(g, MAT.glass, x0, y0, d / 2 - 0.01, x1, y1, d / 2); p.castShadow = false; };
+  const xc = w / 2 - con;
+  G(-w / 2, H0, e0, 2.0); G(e1, H0, xc, 2.0);          // fixed glass either side of the entrance
+  if (con > 0) G(xc, 1.2, w / 2, 2.0);                     // glass above a WC console
+  for (const [a, b] of [[-w / 2, e0], [e1, w / 2]]) if (b - a > 0.01) bx(g, MAT.pipe, a, 1.98, d / 2 - 0.015, b, 2.0, d / 2 + 0.005);
+  for (const x of [e0, e1]) if (x > -w / 2 + 0.01 && x < w / 2 - 0.01) bx(g, MAT.pipe, x - 0.01, H0, d / 2 - 0.015, x + 0.01, 2.0, d / 2 + 0.005);
+  if (it.sliding) {                                        // two sliding glass leaves on an outer track, parting from the middle, drawn half open
+    const ec = (e0 + e1) / 2, lw = ent / 2 + 0.04, sh = ent / 2 - 0.03, z0 = d / 2 + 0.012, z1 = z0 + 0.01;
+    bx(g, MAT.pipe, -w / 2, 2.0, d / 2 - 0.015, w / 2, 2.04, z1 + 0.01);                  // top track
+    for (const sd of [-1, 1]) {
+      const lg = new THREE.Group(); g.add(lg); const g0 = g; { const g = lg;
+      const xa = sd < 0 ? ec - lw : ec, xb = xa + lw, inner = sd < 0 ? xb : xa;
+      const p = bx(g, MAT.glass, xa, H0 + 0.01, z0, xb, 1.99, z1); p.castShadow = false;
+      for (const x of [xa, xb - 0.012]) bx(g, MAT.pipe, x, H0 + 0.01, z0 - 0.002, x + 0.012, 1.99, z1 + 0.002);   // edge profiles
+      bx(g, MAT.pipe, inner - sd * 0.06 - 0.01, 0.9, z1, inner - sd * 0.06 + 0.01, 1.3, z1 + 0.035);            // bar handle near the meeting edge
+      for (const x of [xa + 0.08, xb - 0.08]) cyl(g, MAT.pipe, 0.02, 0.02, x, 1.995, z1 + 0.005, 12);       // rollers
+      }
+      lg.position.x = sd * sh;
+      DOORS.push({ obj: lg, leaf: lg, prop: 'px', a0: 0, a1: sd * (ent / 2 - 0.03), open: true, t: 1 });
+    }
+  }
+  const set = (x, dir) => {                                // shower set on a wall at local x, facing dir (+1 = +x)
+    bx(g, MAT.pipe, x, 1.05, -0.08, x + dir * 0.04, 1.2, 0.08);                    // mixer
+    tube(g, MAT.pipe, [x + dir * 0.03, 1.2, 0], [x + dir * 0.03, 2.12, 0], 0.012);   // riser
+    tube(g, MAT.pipe, [x + dir * 0.03, 2.12, 0], [x + dir * 0.33, 2.12, 0], 0.01);   // arm
+    bx(g, MAT.pipe, x + dir * 0.33 - 0.15, 2.09, -0.15, x + dir * 0.33 + 0.15, 2.11, 0.15);   // rain head
+    bx(g, MAT.pipe, x + dir * 0.03, 1.4, 0.1, x + dir * 0.06, 1.62, 0.13);       // hand shower
+  };
+  if (it.sets === 'ends') { set(-w / 2, 1); set(w / 2, -1); }
+  else {
+    const mx = 0.1;
+    cyl(g, MAT.pipe, 0.012, 1.15, mx, 1.0, -d / 2 + 0.03);
+    bx(g, MAT.pipe, mx - 0.012, 2.12, -d / 2, mx + 0.012, 2.14, -d / 2 + 0.3);
+    bx(g, MAT.pipe, mx - 0.15, 2.1, -d / 2 + 0.18, mx + 0.15, 2.12, -d / 2 + 0.42);
+    bx(g, MAT.pipe, mx - 0.08, 1.05, -d / 2, mx + 0.08, 1.2, -d / 2 + 0.04);
+  }
+};
+F.printer_cabinet = (g, w, d, it) => {  // enclosure cabinet with two 3D printers one above the other; front = +z, glass doors
+  const h = it.h || 1.6, t = 0.02, y0 = 0.08, ch = (h - y0 - 3 * t) / 2;
+  const car = MAT.white;
+  bx(g, MAT.dark, -w / 2 + 0.03, 0, -d / 2 + 0.03, w / 2 - 0.03, y0, d / 2 - 0.03);         // plinth
+  bx(g, car, -w / 2, y0, -d / 2, -w / 2 + t, h, d / 2); bx(g, car, w / 2 - t, y0, -d / 2, w / 2, h, d / 2);
+  bx(g, car, -w / 2, y0, -d / 2, w / 2, h, -d / 2 + t);                                       // back
+  for (let k = 0; k < 3; k++) { const y = y0 + k * (ch + t); bx(g, car, -w / 2, y, -d / 2, w / 2, y + t, d / 2); }
+  for (let k = 0; k < 2; k++) {
+    const yb = y0 + t + k * (ch + t);                       // compartment floor
+    const p = new THREE.Group(); p.position.set(0, yb, 0); g.add(p);
+    const s = 0.42, ph = Math.min(0.5, ch - 0.06);          // printer footprint and height
+    bx(p, MAT.dark, -s / 2, 0, -s / 2, s / 2, 0.06, s / 2);                                  // base
+    for (const [x, z] of [[-1, -1], [1, -1]]) bx(p, MAT.dark, x * s / 2 - (x > 0 ? 0.03 : 0), 0.06, z * s / 2, x * s / 2 + (x < 0 ? 0.03 : 0), ph, z * s / 2 + 0.03);   // uprights
+    bx(p, MAT.dark, -s / 2, ph - 0.03, -s / 2, s / 2, ph, -s / 2 + 0.03);                    // top bar
+    bx(p, MAT.steel, -0.16, 0.12, -0.16, 0.16, 0.13, 0.16);                                  // print bed
+    bx(p, MAT.dark, -s / 2 + 0.03, 0.32, -s / 2 + 0.02, s / 2 - 0.03, 0.34, -s / 2 + 0.05);  // gantry
+    bx(p, std(0xe07a5f), -0.04, 0.26, -s / 2 + 0.05, 0.04, 0.34, -s / 2 + 0.12);              // print head
+    bx(p, std(k ? 0x81b29a : 0x3d5a80), -0.05, 0.13, -0.05, 0.05, 0.2, 0.05);                // a print on the bed
+    const sp = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 24), std(k ? 0xf2cc8f : 0xe07a5f)); sp.rotation.z = Math.PI / 2; sp.position.set(w / 2 - 0.08, 0.3, 0); p.add(sp);   // filament spool
+    const gl = bx(g, MAT.glass, -w / 2 + t, yb, d / 2 - 0.01, w / 2 - t, yb + ch, d / 2); gl.castShadow = false;   // glass door
+    bx(g, MAT.steel, w / 2 - 0.06, yb + ch / 2 - 0.08, d / 2, w / 2 - 0.045, yb + ch / 2 + 0.08, d / 2 + 0.02, false);
+  }
+};
+F.toddler_bed = (g, w, d, it) => {        // low toddler bed (mattress ~80x160) with side guards; head = -z
+  const wood = std(0xf3efe6, { roughness: 0.6 });
+  bx(g, MAT.oak, -w / 2, 0.06, -d / 2, w / 2, 0.2, d / 2);
+  bx(g, MAT.linen, -w / 2 + 0.03, 0.2, -d / 2 + 0.03, w / 2 - 0.03, 0.32, d / 2 - 0.03);
+  bx(g, wood, -w / 2, 0, -d / 2, w / 2, 0.75, -d / 2 + 0.03);              // headboard
+  bx(g, wood, -w / 2, 0, d / 2 - 0.03, w / 2, 0.6, d / 2);                 // footboard
+  for (const x of [-w / 2, w / 2 - 0.03]) {                               // guard rails; the room side (it.open_side, default +x) has a gap to climb in
+    const open = (x > 0) === ((it.open_side ?? 1) > 0);
+    const segs = open ? [[-d / 2, -d / 2 + 0.6], [d / 2 - 0.4, d / 2]] : [[-d / 2, d / 2]];
+    for (const [a, b] of segs) { bx(g, wood, x, 0.2, a, x + 0.03, 0.24, b); bx(g, wood, x, 0.44, a, x + 0.03, 0.48, b);
+      for (let z = a + 0.06; z < b - 0.03; z += 0.1) bx(g, wood, x + 0.005, 0.24, z, x + 0.025, 0.44, z + 0.025); }
+  }
+  bx(g, MAT.duvet, -w / 2 + 0.04, 0.32, -d / 2 + 0.45, w / 2 - 0.04, 0.37, d / 2 - 0.04);
+  bx(g, MAT.linen, -0.2, 0.32, -d / 2 + 0.06, 0.2, 0.4, -d / 2 + 0.36);
+};
+F.corner_shelves = (g, w, d, it, fl) => {   // L-shaped wooden shelves floor-to-ceiling in a corner; corner at local (-w/2,-d/2), legs along the -z wall (length w) and the -x wall (length d)
+  const H = it.h || fl.height, sd = it.sd || 0.3, n = Math.max(4, Math.round(H / 0.38)), sp = (H - 0.04) / n, t = 0.025;
+  const x0 = -w / 2, z0 = -d / 2, W = MAT.oak;
+  const cols = [0xe07a5f, 0x81b29a, 0xf2cc8f, 0x3d5a80, 0xe9c46a, 0x9b5de5], rr = rnd(7);
+  for (let i = 0; i <= n; i++) { const y = i * sp;
+    bx(g, W, x0, y, z0, x0 + w, y + t, z0 + sd);                      // leg along the -z wall
+    bx(g, W, x0, y, z0 + sd, x0 + sd, y + t, z0 + d); }               // leg along the -x wall
+  bx(g, W, x0 + w - 0.02, 0, z0, x0 + w, H, z0 + sd);                 // end uprights
+  bx(g, W, x0, 0, z0 + d - 0.02, x0 + sd, H, z0 + d);
+  bx(g, W, x0 + sd - 0.02, 0, z0 + sd - 0.02, x0 + sd, H, z0 + sd);   // inner corner upright
+  const toy = (px, pz, y, k) => { const s = 0.07 + rr() * 0.07, th = Math.min(sp - 0.06, 0.08 + rr() * 0.16), m = std(cols[k % 6], { roughness: 0.7 });
+    if (k % 2) cyl(g, m, s / 2, th, px, y, pz, 16); else bx(g, m, px - s / 2, y, pz - s / 2, px + s / 2, y + th, pz + s / 2); };
+  for (let i = 0; i < n; i++) { const y = i * sp + t;
+    toy(x0 + sd + (w - sd) * (0.3 + 0.4 * rr()), z0 + sd / 2, y, i);
+    toy(x0 + sd / 2, z0 + sd + (d - sd) * (0.3 + 0.4 * rr()), y, i + 3);
+    if (i % 2) toy(x0 + sd / 2, z0 + sd / 2, y, i + 1); }
+};
+F.kids_table = (g, w, d) => {          // small square table (seat height ~0.28, top 0.5) with two kids chairs on the x sides
+  const tw = 0.6, col = [0xe07a5f, 0x81b29a];
+  bx(g, std(0xf3efe6), -tw / 2, 0.47, -d / 2, tw / 2, 0.5, d / 2);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) bx(g, MAT.oak, x * (tw / 2 - 0.04) - 0.02, 0, z * (d / 2 - 0.04) - 0.02, x * (tw / 2 - 0.04) + 0.02, 0.47, z * (d / 2 - 0.04) + 0.02);
+  [-1, 1].forEach((s, i) => {
+    const c = new THREE.Group(); c.position.set(s * (tw / 2 + 0.08), 0, 0); c.rotation.y = s * Math.PI / 2; g.add(c);
+    bx(c, std(col[i]), -0.14, 0.26, -0.14, 0.14, 0.29, 0.14);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) bx(c, MAT.oak, x * 0.11 - 0.015, 0, z * 0.11 - 0.015, x * 0.11 + 0.015, 0.26, z * 0.11 + 0.015);
+    bx(c, std(col[i]), -0.14, 0.29, 0.12, 0.14, 0.55, 0.15);
+  });
+};
+F.pouf = (g, w) => { cyl(g, std(0xa9c8d6, { roughness: 1 }), w / 2, 0.42, 0, 0, 0, 28); };
+F.cat_litter = (g, w, d) => {          // automatic (self-cleaning) covered litter box, entrance at the front (+z), cable to the socket
+  const body = std(0xe9e7e2, { roughness: 0.5 }), h = 0.62;
+  bx(g, std(0x8a8d90), -w / 2, 0, -d / 2, w / 2, 0.12, d / 2);
+  const dome = mesh(new THREE.CylinderGeometry(w / 2 - 0.02, w / 2, h - 0.12, 32), body); dome.position.set(0, 0.12 + (h - 0.12) / 2, -0.03); g.add(dome);
+  const cap = mesh(new THREE.SphereGeometry(w / 2 - 0.02, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), body); cap.scale.y = 0.35; cap.position.set(0, h, -0.03); g.add(cap);
+  const hole = mesh(new THREE.CircleGeometry(0.12, 32), MAT.black, false); hole.position.set(0, 0.32, w / 2 - 0.03 + 0.006); g.add(hole);
+  bx(g, std(0x5a7fa0), -0.04, h - 0.02, w / 2 - 0.08, 0.04, h + 0.01, w / 2 - 0.05, false);   // control button
+  tube(g, MAT.dark, [w / 2 - 0.08, 0.05, -d / 2 + 0.02], [w / 2 + 0.1, 0.02, -d / 2 + 0.02], 0.004);   // power cable
+};
+F.cat_fountain = (g) => {              // pet water fountain with a cable to the wall (-z)
+  cyl(g, std(0xf4f4f2, { roughness: 0.3 }), 0.1, 0.13, 0, 0, 0, 32, 0.11);
+  cyl(g, std(0x9fd3e6, { roughness: 0.05, transparent: true, opacity: 0.8 }), 0.095, 0.005, 0, 0.125, 0, 32);
+  cyl(g, std(0xf4f4f2, { roughness: 0.3 }), 0.025, 0.04, 0, 0.13, 0, 16);
+  cyl(g, std(0x9fd3e6, { roughness: 0.05 }), 0.012, 0.02, 0, 0.17, 0, 12);
+  tube(g, MAT.black, [0, 0.01, -0.11], [0, 0.01, -0.2], 0.004);
+};
+F.cat_feeder = (g) => {               // automatic feeder: food hopper on top, bowl in front (+z), cable to the wall
+  bx(g, std(0xf4f4f2, { roughness: 0.35 }), -0.11, 0, -0.14, 0.11, 0.34, 0.06);
+  bx(g, std(0xb9c6cf, { roughness: 0.1, transparent: true, opacity: 0.85 }), -0.1, 0.2, -0.13, 0.1, 0.34, 0.05);
+  bx(g, std(0x8a6a4a), -0.08, 0.21, -0.1, 0.08, 0.27, 0.02, false);                // kibble
+  bx(g, std(0xe9e9e7), -0.11, 0.34, -0.14, 0.11, 0.36, 0.06);                       // lid
+  cyl(g, MAT.steel, 0.07, 0.04, 0, 0, 0.13, 24, 0.08);                               // bowl
+  cyl(g, MAT.lamp, 0.006, 0.004, 0.08, 0.36, -0.04, 8);
+  tube(g, MAT.black, [0, 0.01, -0.14], [0, 0.01, -0.2], 0.004);
+};
+F.socket = (g) => {                    // wall socket (back = -z on the wall), centre at it.z or 0.3 m
+  bx(g, MAT.white, -0.04, 0.26, 0, 0.04, 0.34, 0.015);
+  cyl(g, std(0xdddddd), 0.022, 0.004, 0, 0.3, 0.015, 20);
+  for (const x of [-0.009, 0.009]) { const p = mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.006, 8), MAT.black, false); p.rotation.x = Math.PI / 2; p.position.set(x, 0.3, 0.017); g.add(p); }
+};
+F.bath_cabinet = (g, w, d, it) => {   // tall bathroom cabinet; long runs are split into ~40 cm door columns (upper + lower doors)
+  const h = it.h || 1.8, n = Math.max(1, Math.round(w / 0.4)), cw = w / n, ym = 0.1 + (h - 0.1) / 2;
+  bx(g, MAT.white, -w / 2, 0.1, -d / 2, w / 2, h, d / 2);
+  bx(g, MAT.dark, -w / 2 + 0.01, ym - 0.003, d / 2, w / 2 - 0.01, ym + 0.003, d / 2 + 0.003, false);
+  for (let i = 1; i < n; i++) bx(g, MAT.dark, -w / 2 + i * cw - 0.002, 0.12, d / 2, -w / 2 + i * cw + 0.002, h - 0.02, d / 2 + 0.003, false);
+  for (let i = 0; i < n; i++) { const hx = -w / 2 + (i + 1) * cw - 0.05;
+    for (const y of [ym - 0.2, ym + 0.08]) bx(g, MAT.steel, hx, y, d / 2, hx + 0.015, y + 0.12, d / 2 + 0.02, false); }
+};
+F.towels = (g, w, d, it) => {         // wall rail with hanging towels; back (-z) on the wall
+  const n = it.n || 1, cols = [0xf3efe6, 0x9fb7c4, 0xd9c6a5];
+  bx(g, MAT.steel, -w / 2, 1.5, 0.03, w / 2, 1.52, 0.05);
+  for (const x of [-w / 2, w / 2 - 0.02]) bx(g, MAT.steel, x, 1.5, 0, x + 0.02, 1.52, 0.05);
+  const tw = (w - 0.04) / n;
+  for (let i = 0; i < n; i++) bx(g, std(cols[i % 3], { roughness: 1 }), -w / 2 + 0.03 + i * tw, 0.95, 0.025, -w / 2 + 0.01 + (i + 1) * tw, 1.53, 0.065);
+};
+function washer(g, y0, dryer) {
+  bx(g, MAT.white, -0.3, y0, -0.3, 0.3, y0 + 0.85, 0.3);
+  const door = mesh(new THREE.TorusGeometry(0.17, 0.025, 10, 32), MAT.steel); door.position.set(0, y0 + 0.43, 0.31); g.add(door);
+  const gl = mesh(new THREE.CircleGeometry(0.16, 32), std(dryer ? 0x55606a : 0x334455, { roughness: 0.1 }), false); gl.position.set(0, y0 + 0.43, 0.305); g.add(gl);
+  bx(g, MAT.dark, -0.26, y0 + 0.74, 0.3, 0.26, y0 + 0.8, 0.305, false);
+}
+F.washer_stack = (g) => { washer(g, 0, false); bx(g, MAT.steel, -0.3, 0.85, -0.3, 0.3, 0.87, 0.3); washer(g, 0.87, true); };
+F.laundry_basket = (g, w, d) => { bx(g, std(0xc8b89a, { roughness: 1 }), -w / 2, 0, -d / 2, w / 2, 0.6, d / 2); bx(g, std(0xa8987a, { roughness: 1 }), -w / 2 - 0.01, 0.6, -d / 2 - 0.01, w / 2 + 0.01, 0.63, d / 2 + 0.01); };
+F.low_cabinet = (g, w, d, it) => {
+  const h = it.h || 0.6; bx(g, MAT.white, -w / 2, 0, -d / 2, w / 2, h, d / 2);
+  const cols = [0xe07a5f, 0x81b29a, 0xf2cc8f, 0x3d5a80];
+  for (let i = 0; i < 4; i++) bx(g, std(cols[i]), -w / 2 + 0.04 + i * (w - 0.08) / 4, 0.08, d / 2 - 0.01, -w / 2 + (i + 1) * (w - 0.08) / 4, h - 0.08, d / 2 + 0.005, false);
+};
+F.tech_corner = (g, w, d) => {     // floor hot-water tank, electric water heater, wall boiler (photos 33-36): corner = -x / +z walls
+  cyl(g, std(0x8e9296, { roughness: 0.5, metalness: 0.3 }), 0.3, 1.5, -w / 2 + 0.33, 0, d / 2 - 0.33, 32);
+  cyl(g, MAT.white, 0.22, 0.75, -w / 2 + 0.25, 1.6, d / 2 - 0.3, 32);
+  bx(g, MAT.white, -w / 2 + 0.55, 1.3, d / 2 - 0.33, w / 2, 2.0, d / 2);
+  for (const x of [-w / 2 + 0.6, -w / 2 + 0.68, -w / 2 + 0.76]) tube(g, MAT.pipe, [x, 0.2, d / 2 - 0.05], [x, 1.3, d / 2 - 0.05], 0.015);
+};
+// ---- small decor ("decor" items: it.kind, it.z = base height); front = +z, back (-z) on a wall for wall-mounted kinds
+const DECOR = {
+  curtains: (g, it) => {   // rod at it.h on the wall + two gathered side panels down to it.drop; it.w = rod length
+    const w = it.w, h = it.h, y0 = it.drop ?? 0.02, pw = it.pw || 0.34, m = std(new THREE.Color(it.color || '#e9e2d6'), { roughness: 1 });
+    tube(g, MAT.steel, [-w / 2, h, 0.08], [w / 2, h, 0.08], 0.012);
+    for (const sx of [-1, 1]) {
+      cyl(g, MAT.steel, 0.022, 0.044, sx * (w / 2 + 0.01), h - 0.022, 0.08, 12);
+      tube(g, MAT.steel, [sx * (w / 2 - 0.05), h, 0], [sx * (w / 2 - 0.05), h, 0.08], 0.008);
+      const n = 6, fw = pw / n, x0 = sx < 0 ? -w / 2 + 0.03 : w / 2 - 0.03 - pw;
+      for (let i = 0; i < n; i++) { const z = 0.05 + (i % 2) * 0.045; bx(g, m, x0 + i * fw, y0, z, x0 + (i + 1) * fw + 0.01, h - 0.03, z + 0.03); }
+    }
+  },
+  tp_wall: (g) => { tube(g, MAT.steel, [0, 0, 0], [0, 0, 0.06], 0.006); tube(g, MAT.steel, [-0.06, 0, 0.06], [0.06, 0, 0.06], 0.005);
+    tube(g, MAT.ceramic, [-0.05, 0, 0.06], [0.05, 0, 0.06], 0.055); },
+  brush: (g) => { cyl(g, MAT.steel, 0.05, 0.3, 0, 0, 0, 20); cyl(g, MAT.black, 0.012, 0.16, 0, 0.3, 0, 8); cyl(g, MAT.black, 0.02, 0.02, 0, 0.46, 0, 10); },
+  tp_stand: (g) => { cyl(g, MAT.steel, 0.12, 0.012, 0, 0, 0, 24); cyl(g, MAT.steel, 0.012, 0.7, 0.06, 0, 0, 8);
+    tube(g, MAT.steel, [0.06, 0.62, 0], [-0.04, 0.62, 0], 0.006); tube(g, MAT.ceramic, [-0.07, 0.62, 0], [0.03, 0.62, 0], 0.055);
+    cyl(g, MAT.steel, 0.045, 0.28, -0.05, 0.012, 0, 20); cyl(g, MAT.black, 0.01, 0.18, -0.05, 0.29, 0, 8); },
+  coffee: (g) => { bx(g, MAT.black, -0.12, 0, -0.2, 0.12, 0.38, 0.2); bx(g, MAT.steel, -0.1, 0.02, 0.2, 0.1, 0.03, 0.26);
+    bx(g, MAT.steel, -0.03, 0.22, 0.2, 0.03, 0.26, 0.24); cyl(g, MAT.ceramic, 0.035, 0.07, 0, 0.03, 0.23, 16);
+    bx(g, std(0x22252a, { roughness: 0.1 }), -0.11, 0.38, -0.18, 0.11, 0.4, 0.05); },
+  kettle: (g) => { cyl(g, MAT.dark, 0.09, 0.02, 0, 0, 0, 24); cyl(g, MAT.steel, 0.075, 0.2, 0, 0.02, 0, 24, 0.065);
+    bx(g, MAT.black, -0.015, 0.06, -0.1, 0.015, 0.2, -0.07); tube(g, MAT.steel, [0, 0.16, 0.06], [0, 0.2, 0.1], 0.012); },
+  board: (g) => { bx(g, MAT.oak, -0.2, 0, -0.13, 0.2, 0.02, 0.13); bx(g, MAT.steel, -0.12, 0.02, 0.0, 0.06, 0.024, 0.025); bx(g, MAT.black, 0.06, 0.02, 0.0, 0.16, 0.03, 0.025);
+    for (const [x, c] of [[-0.1, 0xd94b3b], [0.12, 0x6aa84f]]) { const t = mesh(new THREE.SphereGeometry(0.035, 12, 8), std(c, { roughness: 0.5 })); t.position.set(x, 0.055, -0.07); g.add(t); } },
+  fruit: (g) => { cyl(g, std(0xf0ebe3, { roughness: 0.4 }), 0.07, 0.07, 0, 0, 0, 24, 0.14);
+    [[0, 0.09, 0, 0xe8a33d], [0.06, 0.09, 0.03, 0xd94b3b], [-0.05, 0.09, 0.04, 0x8fbf4a], [0.02, 0.1, -0.06, 0xe8c547], [-0.04, 0.13, -0.01, 0xd94b3b]].forEach(([x, y, z, c]) => {
+      const f = mesh(new THREE.SphereGeometry(0.04, 12, 8), std(c, { roughness: 0.5 })); f.position.set(x, y, z); g.add(f); }); },
+  soap: (g) => { cyl(g, std(0xe9e4da, { roughness: 0.3 }), 0.03, 0.13, 0, 0, 0, 16); cyl(g, MAT.steel, 0.008, 0.04, 0, 0.13, 0, 8); bx(g, MAT.steel, -0.004, 0.16, 0, 0.004, 0.17, 0.035); },
+  toothbrush: (g) => { cyl(g, std(0xcfd8dc, { roughness: 0.2 }), 0.03, 0.1, 0, 0, 0, 16);
+    for (const [x, c] of [[-0.01, 0x3d85c6], [0.012, 0xe06666]]) tube(g, std(c), [x, 0.05, 0], [x * 2.5, 0.2, 0.01], 0.004); },
+  plant_s: (g) => { cyl(g, MAT.pot, 0.06, 0.12, 0, 0, 0, 16, 0.075);
+    for (const [x, y, z, r] of [[0, 0.2, 0, 0.09], [0.05, 0.25, 0.02, 0.06], [-0.04, 0.27, -0.02, 0.06]]) { const s = mesh(new THREE.IcosahedronGeometry(r, 1), MAT.green); s.position.set(x, y, z); g.add(s); } },
+  books: (g, it) => { const cols = [0x3d5a80, 0xe07a5f, 0x81b29a, 0xf2cc8f]; let y = 0;
+    for (let i = 0; i < (it.n || 3); i++) { const h = 0.03 + (i % 2) * 0.012; bx(g, std(cols[i % 4]), -0.11 + i * 0.008, y, -0.075, 0.11 - i * 0.006, y + h, 0.075); y += h; } },
+  vase: (g) => { cyl(g, std(0x6d8a96, { roughness: 0.2 }), 0.05, 0.22, 0, 0, 0, 20, 0.03);
+    for (const [x, z, c] of [[0.05, 0, 0xf6f1e7], [-0.04, 0.03, 0xe9a6a6], [0, -0.05, 0xf6f1e7]]) { tube(g, MAT.green, [0, 0.2, 0], [x, 0.42, z], 0.004);
+      const f = mesh(new THREE.SphereGeometry(0.03, 10, 8), std(c)); f.position.set(x, 0.43, z); g.add(f); } },
+  lamp: (g) => { cyl(g, MAT.dark, 0.07, 0.02, 0, 0, 0, 20); cyl(g, MAT.dark, 0.01, 0.3, 0, 0.02, 0, 8); cyl(g, MAT.lamp, 0.11, 0.17, 0, 0.3, 0, 24, 0.08); },
+  desk_lamp: (g) => { cyl(g, MAT.black, 0.07, 0.02, 0, 0, 0, 20); tube(g, MAT.black, [0, 0.02, 0], [0.02, 0.3, -0.04], 0.008); tube(g, MAT.black, [0.02, 0.3, -0.04], [0.05, 0.36, 0.12], 0.008);
+    cyl(g, MAT.black, 0.05, 0.08, 0.05, 0.3, 0.14, 16, 0.025); },
+  mug: (g) => { cyl(g, std(0xf4f1ea, { roughness: 0.3 }), 0.04, 0.1, 0, 0, 0, 16); tube(g, std(0xf4f1ea), [0.04, 0.03, 0], [0.06, 0.07, 0], 0.01); },
+  laptop: (g) => { bx(g, std(0x9aa0a6, { metalness: 0.6, roughness: 0.3 }), -0.17, 0, -0.12, 0.17, 0.015, 0.12);
+    const s = new THREE.Group(); s.position.set(0, 0.015, -0.12); s.rotation.x = -0.3; g.add(s);
+    bx(s, std(0x9aa0a6, { metalness: 0.6, roughness: 0.3 }), -0.17, 0, -0.01, 0.17, 0.23, 0); bx(s, std(0x1b2a3a, { roughness: 0.1 }), -0.155, 0.015, 0.001, 0.155, 0.215, 0.002, false); },
+  frame: (g, it) => {   // picture on a wall; it.w x it.h, it.c = palette index
+    const w = it.w || 0.6, h = it.h || 0.8, P = [[0xe9c46a, 0x2a9d8f, 0xe76f51], [0x264653, 0xa8dadc, 0xf1faee], [0xd4a373, 0xfaedcd, 0x588157], [0xffb4a2, 0xb5838d, 0xffcdb2]][(it.c || 0) % 4];
+    bx(g, MAT.black, -w / 2, 0, 0, w / 2, h, 0.025); bx(g, std(0xf7f5f0), -w / 2 + 0.02, 0.02, 0.025, w / 2 - 0.02, h - 0.02, 0.026, false);
+    bx(g, std(P[0]), -w / 2 + 0.07, 0.07, 0.026, w / 2 - 0.07, h - 0.07, 0.027, false);
+    const c = mesh(new THREE.CircleGeometry(Math.min(w, h) * 0.18, 24), std(P[1]), false); c.position.set(-w * 0.1, h * 0.58, 0.028); g.add(c);
+    bx(g, std(P[2]), -w / 2 + 0.07, 0.07, 0.027, w / 2 - 0.07, 0.07 + (h - 0.14) * 0.3, 0.028, false); },
+  clock: (g) => { const c = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 32), MAT.black); c.rotation.x = Math.PI / 2; c.position.set(0, 0, 0.015); g.add(c);
+    const f = mesh(new THREE.CircleGeometry(0.135, 32), std(0xf7f5f0), false); f.position.set(0, 0, 0.031); g.add(f);
+    bx(g, MAT.black, -0.004, 0, 0.032, 0.004, 0.1, 0.034, false); bx(g, MAT.black, 0, -0.004, 0.032, 0.07, 0.004, 0.034, false); },
+  cushion: (g, it) => { const s = new THREE.Group(); s.rotation.x = -0.35; g.add(s); bx(s, std(it.color ? new THREE.Color(it.color) : 0xd9a066, { roughness: 1 }), -0.21, 0, -0.07, 0.21, 0.4, 0.07); },
+  pillows: (g, it) => { const w = it.w || 1.5; for (const x of [-w / 4, w / 4]) bx(g, MAT.linen, x - w / 4 + 0.03, 0, -0.17, x + w / 4 - 0.03, 0.13, 0.17); },
+  throw: (g, it) => { const w = it.w || 1.6, d = it.d || 0.5; bx(g, std(new THREE.Color(it.color || '#8a9a7b'), { roughness: 1 }), -w / 2 - 0.02, 0, -d / 2, w / 2 + 0.02, 0.025, d / 2);
+    bx(g, std(new THREE.Color(it.color || '#8a9a7b'), { roughness: 1 }), -w / 2 - 0.03, -0.2, -d / 2, -w / 2 - 0.02, 0.025, d / 2); bx(g, std(new THREE.Color(it.color || '#8a9a7b'), { roughness: 1 }), w / 2 + 0.02, -0.2, -d / 2, w / 2 + 0.03, 0.025, d / 2); },
+  teddy: (g) => { const m = std(0xb07d4f, { roughness: 1 }), sp = (r, x, y, z, mm = m) => { const s = mesh(new THREE.SphereGeometry(r, 14, 10), mm); s.position.set(x, y, z); g.add(s); };
+    sp(0.09, 0, 0.09, 0); sp(0.065, 0, 0.22, 0.01); sp(0.025, -0.05, 0.28, 0); sp(0.025, 0.05, 0.28, 0); sp(0.025, 0, 0.21, 0.07, std(0xe6c9a8));
+    sp(0.035, -0.09, 0.12, 0.03); sp(0.035, 0.09, 0.12, 0.03); sp(0.04, -0.05, 0.03, 0.07); sp(0.04, 0.05, 0.03, 0.07); },
+  blocks: (g) => { const cols = [0xe63946, 0xf4a261, 0x2a9d8f, 0x457b9d, 0xe9c46a];
+    [[-0.08, 0, 0], [0, 0, 0.02], [0.08, 0, -0.01], [-0.04, 0.06, 0.01], [0.04, 0.06, 0.0], [0, 0.12, 0.01]].forEach(([x, y, z], i) => bx(g, std(cols[i % 5], { roughness: 0.6 }), x - 0.03, y, z - 0.03, x + 0.03, y + 0.06, z + 0.03)); },
+  crayons: (g) => { bx(g, std(0xffffff), -0.15, 0, -0.1, 0.15, 0.003, 0.1, false); bx(g, std(0xf1f1f1), -0.1, 0.003, -0.06, 0.18, 0.005, 0.12, false);
+    [0xe63946, 0x2a9d8f, 0xf4a261, 0x457b9d].forEach((c, i) => tube(g, std(c), [-0.12 + i * 0.03, 0.01, 0.13], [-0.06 + i * 0.03, 0.01, 0.16], 0.005)); },
+  hooks: (g, it) => { const w = it.w || 0.6; bx(g, MAT.oak, -w / 2, 0, 0, w / 2, 0.08, 0.02);
+    [[-w / 3, 0x2f3e46], [0, 0xb5651d], [w / 3, 0x6d7f93]].forEach(([x, c]) => { tube(g, MAT.black, [x, 0.04, 0.02], [x, 0.06, 0.08], 0.006);
+      bx(g, std(c, { roughness: 1 }), x - 0.16, -0.85, 0.03, x + 0.16, 0.03, 0.2); }); },
+  shoes: (g) => { [[-0.2, 0x2b2d30], [0.12, 0xd9d4ca]].forEach(([x, c]) => { for (const dx of [-0.05, 0.05]) { bx(g, std(c), x + dx - 0.04, 0, -0.13, x + dx + 0.04, 0.05, 0.13); bx(g, std(c), x + dx - 0.04, 0.05, -0.13, x + dx + 0.04, 0.1, -0.03); } }); },
+  candle: (g) => { cyl(g, std(0xf6f1e7), 0.04, 0.09, 0, 0, 0, 16); cyl(g, MAT.lamp, 0.006, 0.02, 0, 0.09, 0, 6); },
+  remote: (g) => { bx(g, MAT.black, -0.025, 0, -0.08, 0.025, 0.015, 0.08); },
+  tv: (g, it) => {   // flat TV on a centre pedestal; it.w x it.h screen (75" ~ 1.68 x 0.97)
+    const w = it.w || 1.68, h = it.h || 0.97;
+    bx(g, MAT.dark, -0.2, 0, 0.06, 0.2, 0.012, 0.3); bx(g, MAT.dark, -0.04, 0.012, 0.1, 0.04, 0.12, 0.13);
+    bx(g, MAT.black, -w / 2, 0.1, 0.07, w / 2, 0.1 + h, 0.1);
+    bx(g, std(0x161a20, { roughness: 0.25 }), -w / 2 + 0.008, 0.108, 0.1, w / 2 - 0.008, 0.1 + h - 0.008, 0.101, false);
+  },
+  console: (g) => {  // game console / set-top box lying flat + controller
+    bx(g, MAT.white, -0.2, 0, -0.13, 0.2, 0.1, 0.13); bx(g, MAT.black, -0.2, 0.045, -0.13, 0.2, 0.055, 0.131);
+    bx(g, MAT.black, 0.28, 0, -0.03, 0.44, 0.05, 0.07);
+  },
+  soundbar: (g) => { bx(g, MAT.black, -0.45, 0, -0.04, 0.45, 0.07, 0.05); },
+  bottles: (g) => { [[0, 0x3d85c6, 0.2], [0.07, 0xffffff, 0.17], [0.14, 0xe6a23c, 0.15]].forEach(([x, c, h]) => cyl(g, std(c, { roughness: 0.3 }), 0.03, h, x, 0, 0, 12)); },
+  pet_bowls: (g) => { for (const x of [-0.09, 0.09]) cyl(g, MAT.steel, 0.07, 0.05, x, 0, 0, 20, 0.08); },
+};
+F.robot_dock = (g, w, d) => {           // robot vacuum on its self-emptying dock; back (-z) on the wall
+  const z0 = -d / 2, wm = std(0xf2f2f0, { roughness: 0.4 });
+  bx(g, wm, -0.16, 0, z0, 0.16, 0.45, z0 + 0.2);                                   // emptying tower
+  bx(g, MAT.black, -0.12, 0.3, z0 + 0.2, 0.12, 0.38, z0 + 0.201, false);           // front window
+  cyl(g, MAT.lamp, 0.01, 0.005, 0.1, 0.45, z0 + 0.1, 8);                          // status led
+  bx(g, std(0x2b2d30), -0.17, 0, z0 + 0.2, 0.17, 0.015, z0 + 0.32);                // ramp
+  const rz = z0 + 0.2 + 0.17;
+  cyl(g, std(0x2b2d30, { roughness: 0.35 }), 0.17, 0.08, 0, 0.012, rz, 32);        // robot body
+  cyl(g, std(0x55595e, { roughness: 0.3 }), 0.155, 0.004, 0, 0.092, rz, 32);
+  cyl(g, std(0x1c1d20), 0.045, 0.02, 0, 0.096, rz - 0.04, 20);                     // lidar
+  bx(g, MAT.lamp, -0.03, 0.093, rz + 0.1, 0.03, 0.097, rz + 0.11, false);
+};
+F.decor = (g, w, d, it) => { const f = DECOR[it.kind]; if (f) f(g, it); else console.warn('unknown decor', it.kind); };
+function buildFurniture(fl, g, idx, wallG) {   // wall tiles go with the walls (they follow the low-walls mode)
+  for (const it of FURN.items.filter(i => i.f === fl.name)) {
+    if (it.t === 'tiles') {
+      const len = Math.max(it.x1 - it.x0, it.y1 - it.y0), hh = it.z1 - it.z0;
+      const m = new THREE.MeshStandardMaterial({ map: texFor(TEX.tileWall, len, hh), roughness: 0.2 });
+      pbx(wallG || g, m, it.x0, it.y0, it.z0, it.x1, it.y1, it.z1).castShadow = false; continue;
+    }
+    const fn = F[it.t]; if (!fn) { console.warn('unknown furniture', it.t); continue; }
+    const grp = new THREE.Group();
+    fn(grp, it.w ?? 0.5, it.d ?? 0.5, it, fl);
+    grp.position.set(it.x, it.z || 0, it.y); grp.rotation.y = THREE.MathUtils.degToRad(it.r || 0);
+    if (it.mirror) grp.scale.x = -1;                 // mirrored variant (e.g. L-sofa with the return at the other end)
+    if (it.variant) { grp.userData.variant = it.variant; grp.visible = it.variant === 1; VARIANT_OBJS.push(grp); }
+    g.add(grp);
+  }
+}
+
+function build() {
+  const floors = PLAN.floors;
+  floors.forEach((fl, idx) => {
+    const group = new THREE.Group(); group.position.y = fl.elevation; scene.add(group);
+    const walls = new THREE.Group(), ceil = new THREE.Group(), labels = new THREE.Group(), interior = new THREE.Group();
+    group.add(walls, ceil, labels, interior);
+    buildWalls(fl, walls);
+    buildFloors(fl, interior, idx);
+    const rise = idx + 1 < floors.length ? floors[idx + 1].elevation - fl.elevation : fl.height;
+    buildStairs(fl, interior, rise);
+    buildCeilings(fl, ceil);
+    buildLabels(fl, labels);
+    buildFurniture(fl, interior, idx, walls);
+    FLOORS.push({ data: fl, group, walls, ceil, labels, interior });
+  });
+  pbx(scene, MAT.concrete, -0.25, -0.4, -0.3, 5.7, 10.08, -0.001);
+  pbx(scene, MAT.concrete, 0.6, 10.08, -0.3, 2.4, 11.2, -0.02);        // entrance step / path
+  pbx(scene, std(0xc9c4bb), 0.6, -2.4, -0.3, 4.4, -0.4, -0.02);          // terrace
+  const ground = mesh(new THREE.PlaneGeometry(120, 120), MAT.ground, false);
+  ground.rotation.x = -Math.PI / 2; ground.position.set(2.65, -0.05, 4.85); ground.receiveShadow = true; scene.add(ground);
+}
+
+// ------------------------------------------------------------------ view state
+const state = { mode: 'orbit', floor: '0', low: false, variant: 1 };
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 3; controls.maxDistance = 70;
+controls.screenSpacePanning = true;
+
+function orbitHome(top = false) {
+  const lvl = state.floor === '1' ? PLAN.floors[1].elevation : 0;
+  controls.target.set(CENTER.x, lvl, CENTER.z);
+  // fit the house (radius ~R m) into the narrower side of the screen
+  const vf = THREE.MathUtils.degToRad(camera.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+  const R = top ? 5.8 : 6.2, dist = R / Math.sin(Math.min(vf, hf) / 2);
+  const dir = top ? new THREE.Vector3(0.0001, 1, 0.001) : new THREE.Vector3(0.5, 0.72, 0.48);
+  camera.position.copy(controls.target).addScaledVector(dir.normalize(), dist);
+  controls.update();
+}
+
+function applyView() {
+  const walk = state.mode === 'walk';
+  FLOORS.forEach((F_, i) => {
+    let vis = true, ceil = walk;
+    if (!walk) {
+      if (state.floor === '0') vis = i === 0;
+      if (state.floor === '1') { vis = true; ceil = false; }
+      if (state.floor === 'all') ceil = true;
+    }
+    F_.group.visible = vis;
+    F_.ceil.visible = ceil;
+    const lv = !walk && ((state.floor === '0' && i === 0) || (state.floor === '1' && i === 1));
+    F_.labels.visible = lv;
+    F_.labels.children.forEach(o => (o.visible = lv));         // CSS2D ignores parent visibility
+    const top = state.floor === '0' ? 0 : FLOORS.length - 1;     // only the floor you look into gets low walls
+    F_.walls.scale.y = !walk && state.low && i === top ? 0.42 : 1;
+    F_.walls.userData.roofy.visible = walk || state.floor === 'all' || i !== top;   // roofless view: drop the sloped dormer-corner pieces
+    // the slab of the upper floor is the ceiling of the lower one
+  });
+  document.querySelectorAll('#floorGrp button').forEach(b => b.classList.toggle('on', b.dataset.floor === state.floor));
+  document.querySelectorAll('#modeGrp button').forEach(b => b.classList.toggle('on', b.dataset.mode === state.mode));
+  document.getElementById('floorGrp').style.display = walk ? 'none' : '';
+  document.getElementById('walkFloorGrp').style.display = walk ? '' : 'none';
+  syncWalkFloor();
+  document.getElementById('topView').style.display = walk ? 'none' : '';
+  controls.enabled = !walk;
+  hint(walk
+    ? (isTouch ? 'Тягни пальцем — роззирайся · торкнись підлоги — перейти туди' : 'Тягни мишкою — роззирайся · клік по підлозі — перейти · WASD / стрілки — ходити')
+    : (isTouch ? 'Один палець — обертати · два — масштаб і зсув' : 'ЛКМ — обертати · колесо — масштаб · ПКМ — зсув'));
+}
+
+let hintTimer;
+function hint(text) {
+  const h = document.getElementById('hint'); h.textContent = text; h.style.opacity = 1;
+  clearTimeout(hintTimer); hintTimer = setTimeout(() => (h.style.opacity = 0), 5000);
+}
+
+// ------------------------------------------------------------------ walk mode
+const walk = { yaw: 0, pitch: 0, floor: 0, anim: null, keys: {} };
+function floorLevel(i) { return PLAN.floors[i].elevation; }
+function setWalkPose(x, z, fi, lookX, lookZ) {
+  walk.floor = fi;
+  camera.position.set(x, floorLevel(fi) + EYE, z);
+  walk.yaw = Math.atan2(-(lookX - x), -(lookZ - z));
+  walk.pitch = -0.08;
+  camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
+}
+function syncWalkFloor() { document.querySelectorAll('#walkFloorGrp button').forEach(b => b.classList.toggle('on', +b.dataset.wf === walk.floor)); }
+const WALK_START = [   // where you land when you pick a floor in walk mode
+  { f: 'Parter', x: 2.0, y: 5.4, look: [3.6, 0.6] },
+  { f: 'Poddasze', x: 1.75, y: 6.25, look: [2.6, 9.4] },
+];
+function enterWalk(p) {
+  state.mode = 'walk'; applyView();
+  const fi = PLAN.floors.findIndex(f => f.name === p.f);
+  setWalkPose(p.x, p.y, fi, p.look[0], p.look[1]); syncWalkFloor();
+  camera.fov = innerHeight > innerWidth ? 75 : 65; camera.updateProjectionMatrix();
+}
+function exitWalk() { state.mode = 'orbit'; camera.fov = 50; camera.updateProjectionMatrix(); applyView(); orbitHome(); }
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function doorOf(o) { for (; o; o = o.parent) { const d = DOORS.find(d => d.leaf === o || d.obj === o); if (d) return d; } return null; }
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now(), lx: e.clientX, ly: e.clientY, id: e.pointerId }; });
+addEventListener('pointermove', e => {
+  if (state.mode !== 'walk' || !down || e.pointerId !== down.id) return;
+  const dx = e.clientX - down.lx, dy = e.clientY - down.ly; down.lx = e.clientX; down.ly = e.clientY;
+  const k = isTouch ? 0.006 : 0.004;
+  walk.yaw += dx * k; walk.pitch = THREE.MathUtils.clamp(walk.pitch + dy * k, -1.2, 1.2);
+  camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
+});
+addEventListener('pointerup', e => {
+  if (!down || e.pointerId !== down.id) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
+  down = null;
+  if (moved > 8 || dt > 500) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const solids = [];
+  FLOORS.forEach(f => f.group.visible && solids.push(f.group));
+  const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const hits = ray.intersectObjects(solids, true).filter(h => shown(h.object) && (h.object.material !== MAT.glass || doorOf(h.object)));
+  const h = hits[0];
+  if (!h) return;
+  const dr = doorOf(h.object);
+  if (dr) { dr.open = !dr.open; return; }            // click on a door leaf: open / close it
+  if (state.mode !== 'walk') return;
+  // floor, rug or anything lying on the floor counts as "walk here"; walls / furniture do not
+  const fi = PLAN.floors.findIndex(f => Math.abs(h.point.y - f.elevation) < 0.08);
+  if (fi < 0) return;
+  const from = camera.position.clone(), to = new THREE.Vector3(h.point.x, floorLevel(fi) + EYE, h.point.z);
+  const dir = to.clone().sub(from); dir.y = 0;
+  if (dir.length() > 0.3) to.sub(dir.normalize().multiplyScalar(0.25));
+  walk.floor = fi; syncWalkFloor(); walk.anim = { from, to, t0: performance.now(), dur: 350 + from.distanceTo(to) * 220 };
+});
+addEventListener('keydown', e => { walk.keys[e.code] = true; if (e.code === 'Escape' && state.mode === 'walk') exitWalk(); });
+addEventListener('keyup', e => { walk.keys[e.code] = false; });
+
+function updateWalk(dt) {
+  if (walk.anim) {
+    const a = walk.anim, t = Math.min(1, (performance.now() - a.t0) / a.dur), s = t * t * (3 - 2 * t);
+    camera.position.lerpVectors(a.from, a.to, s);
+    if (t >= 1) walk.anim = null;
+  }
+  const K = walk.keys, f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), r = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0);
+  const turn = (K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0);
+  if (turn) { walk.yaw += turn * dt * 1.6; camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ'); }
+  if (f || r) {
+    const sp = 1.8 * dt, sy = Math.sin(walk.yaw), cy = Math.cos(walk.yaw);
+    camera.position.x += (-sy * f + cy * r) * sp; camera.position.z += (-cy * f - sy * r) * sp;
+  }
+}
+
+// ------------------------------------------------------------------ UI
+document.querySelectorAll('#floorGrp button').forEach(b => b.onclick = () => { state.floor = b.dataset.floor; state.low = false; applyView(); orbitHome(); });
+document.querySelectorAll('#modeGrp button').forEach(b => b.onclick = () => {
+  if (b.dataset.mode === 'walk' && state.mode !== 'walk') enterWalk(FURN.tour[1]);
+  if (b.dataset.mode === 'orbit' && state.mode !== 'orbit') exitWalk();
+});
+document.getElementById('topView').onclick = () => orbitHome(true);
+function setVariant(v) {
+  state.variant = v;
+  VARIANT_OBJS.forEach(o => (o.visible = o.userData.variant === v));
+  VARIANT_LABELS.forEach(f => f(v));
+  document.querySelectorAll('#varGrp button').forEach(b => b.classList.toggle('on', +b.dataset.v === v));
+}
+document.querySelectorAll('#varGrp button').forEach(b => b.onclick = () => setVariant(+b.dataset.v));
+document.querySelectorAll('#walkFloorGrp button').forEach(b => b.onclick = () => { walk.anim = null; enterWalk(WALK_START[+b.dataset.wf]); });
+const sel = document.getElementById('tour');
+FURN.tour.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = `${p.f === 'Parter' ? '⬇' : '⬆'} ${p.name}`; sel.appendChild(o); });
+sel.onchange = () => { if (sel.value !== '') enterWalk(FURN.tour[+sel.value]); sel.value = ''; };
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight);
+});
+
+// ------------------------------------------------------------------ start
+build();
+applyView();
+orbitHome();
+document.getElementById('loading').remove();
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (state.mode === 'walk') updateWalk(dt); else controls.update();
+  for (const d of DOORS) {
+    const goal = d.open ? 1 : 0; if (d.t === goal) continue;
+    d.t = goal > d.t ? Math.min(1, d.t + dt * 1.8) : Math.max(0, d.t - dt * 1.8);
+    const e = d.t * d.t * (3 - 2 * d.t), v = d.a0 + (d.a1 - d.a0) * e;
+    if (d.prop === 'rotY') d.obj.rotation.y = v; else if (d.prop === 'px') d.obj.position.x = v; else d.obj.position.z = v;
+  }
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+});
+window.__viewer = { state, camera, controls, FLOORS, enterWalk, exitWalk, orbitHome, applyView, setVariant };
+</script>
+</body>
+</html>

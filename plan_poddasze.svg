@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="777" height="1301" viewBox="0 0 777 1301">
+<rect width="100%" height="100%" fill="white"/>
+<rect x="125.0" y="132.0" width="256.0" height="329.0" fill="#f5efe4" stroke="none"><title>2/5 Sypialnia</title></rect>
+<rect x="391.0" y="132.0" width="146.0" height="458.0" fill="#f5efe4" stroke="none"><title>2/4 Sypialnia</title></rect>
+<rect x="537.0" y="167.0" width="118.0" height="423.0" fill="#f5efe4" stroke="none"><title>2/4 Sypialnia</title></rect>
+<rect x="243.0" y="471.0" width="138.0" height="362.0" fill="#f5efe4" stroke="none"><title>2/1 Korytarz</title></rect>
+<rect x="264.0" y="461.0" width="117.0" height="10.0" fill="#f5efe4" stroke="none"><title>2/1 Korytarz</title></rect>
+<rect x="381.0" y="487.0" width="10.0" height="88.0" fill="#f5efe4" stroke="none"><title>2/1 Korytarz</title></rect>
+<rect x="381.0" y="681.0" width="10.0" height="88.0" fill="#f5efe4" stroke="none"><title>2/1 Korytarz</title></rect>
+<rect x="256.0" y="833.0" width="88.0" height="10.0" fill="#f5efe4" stroke="none"><title>2/1 Korytarz</title></rect>
+<rect x="391.0" y="600.0" width="264.0" height="233.0" fill="#f5efe4" stroke="none"><title>2/3 Łazienka</title></rect>
+<rect x="125.0" y="843.0" width="412.0" height="321.0" fill="#f5efe4" stroke="none"><title>2/2 Sypialnia</title></rect>
+<rect x="537.0" y="843.0" width="118.0" height="294.0" fill="#f5efe4" stroke="none"><title>2/2 Sypialnia</title></rect>
+<rect x="216.0" y="448.0" width="32.0" height="26.0" fill="#3c3c3c" stroke="#666"/>
+<rect x="216.0" y="835.0" width="32.0" height="27.0" fill="#3c3c3c" stroke="#666"/>
+<rect x="125.0" y="907.0" width="32.0" height="80.0" fill="#3c3c3c" stroke="#666"/>
+<rect x="564.0" y="801.0" width="91.0" height="32.0" fill="#3c3c3c" stroke="#666"/>
+<rect x="100.0" y="100.0" width="25.0" height="1101.0" fill="#282828"><title>sciana_lewa_miedzylokalowa</title></rect>
+<rect x="655.0" y="127.0" width="22.0" height="1048.0" fill="#282828"><title>sciana_prawa_szczytowa</title></rect>
+<rect x="125.0" y="100.0" width="104.0" height="32.0" fill="#282828"><title>lukarna_ogrodowa</title></rect>
+<rect x="336.0" y="100.0" width="67.0" height="32.0" fill="#282828"><title>lukarna_ogrodowa</title></rect>
+<rect x="515.0" y="100.0" width="22.0" height="32.0" fill="#282828"><title>lukarna_ogrodowa</title></rect>
+<rect x="229.0" y="100.0" width="107.0" height="32.0" fill="none" stroke="#2870c8" stroke-width="2"><title>window</title></rect>
+<rect x="403.0" y="100.0" width="112.0" height="32.0" fill="none" stroke="#2870c8" stroke-width="2"><title>window</title></rect>
+<rect x="577.0" y="127.0" width="78.0" height="40.0" fill="#282828"><title>scianka_kolankowa_ogrod</title></rect>
+<rect x="125.0" y="1164.0" width="91.0" height="37.0" fill="#282828"><title>lukarna_frontowa</title></rect>
+<rect x="336.0" y="1164.0" width="54.0" height="37.0" fill="#282828"><title>lukarna_frontowa</title></rect>
+<rect x="520.0" y="1164.0" width="17.0" height="37.0" fill="#282828"><title>lukarna_frontowa</title></rect>
+<rect x="216.0" y="1164.0" width="120.0" height="37.0" fill="none" stroke="#2870c8" stroke-width="2"><title>window</title></rect>
+<rect x="390.0" y="1164.0" width="130.0" height="37.0" fill="none" stroke="#2870c8" stroke-width="2"><title>window</title></rect>
+<rect x="577.0" y="1137.0" width="78.0" height="38.0" fill="#282828"><title>scianka_kolankowa_front</title></rect>
+<rect x="381.0" y="132.0" width="10.0" height="355.0" fill="#282828"><title>sypialnie_25_24_lazienka</title></rect>
+<rect x="381.0" y="575.0" width="10.0" height="106.0" fill="#282828"><title>sypialnie_25_24_lazienka</title></rect>
+<rect x="381.0" y="769.0" width="10.0" height="64.0" fill="#282828"><title>sypialnie_25_24_lazienka</title></rect>
+<rect x="381.0" y="487.0" width="10.0" height="88.0" fill="none" stroke="#9b3c3c" stroke-width="2"><title>door</title></rect>
+<rect x="381.0" y="681.0" width="10.0" height="88.0" fill="none" stroke="#9b3c3c" stroke-width="2"><title>door</title></rect>
+<rect x="125.0" y="461.0" width="147.0" height="10.0" fill="#282828"><title>sypialnia_25_dol</title></rect>
+<rect x="360.0" y="461.0" width="21.0" height="10.0" fill="#282828"><title>sypialnia_25_dol</title></rect>
+<rect x="272.0" y="461.0" width="88.0" height="10.0" fill="none" stroke="#9b3c3c" stroke-width="2"><title>door</title></rect>
+<rect x="391.0" y="590.0" width="264.0" height="10.0" fill="#282828"><title>lazienka_gora</title></rect>
+<rect x="125.0" y="833.0" width="131.0" height="10.0" fill="#282828"><title>sypialnia_22_gora</title></rect>
+<rect x="344.0" y="833.0" width="311.0" height="10.0" fill="#282828"><title>sypialnia_22_gora</title></rect>
+<rect x="256.0" y="833.0" width="88.0" height="10.0" fill="none" stroke="#9b3c3c" stroke-width="2"><title>door</title></rect>
+<rect x="537.0" y="100.0" width="40.0" height="32.0" fill="#282828"><title>lukarna_ogrodowa_naroze</title></rect>
+<rect x="537.0" y="1164.0" width="40.0" height="37.0" fill="#282828"><title>lukarna_frontowa_naroze</title></rect>
+<rect x="537.0" y="132.0" width="40.0" height="35.0" fill="#282828"><title>lukarna_bok_ogrod</title></rect>
+<rect x="537.0" y="1137.0" width="40.0" height="27.0" fill="#282828"><title>lukarna_bok_front</title></rect>
+<text x="265.0" y="287.0" font-family="Segoe UI, Arial" font-size="22" text-anchor="middle">2/5 Кабінет 7.92 m²</text>
+<text x="515.0" y="347.0" font-family="Segoe UI, Arial" font-size="22" text-anchor="middle">2/4 Дитяча 10.69 m²</text>
+<text x="320.0" y="667.0" font-family="Segoe UI, Arial" font-size="22" text-anchor="middle">2/1 Коридор 4.54 m²</text>
+<text x="495.0" y="707.0" font-family="Segoe UI, Arial" font-size="22" text-anchor="middle">2/3 Ванна 5.66 m²</text>
+<text x="365.0" y="1007.0" font-family="Segoe UI, Arial" font-size="22" text-anchor="middle">2/2 Спальня 15.37 m²</text>
+</svg>

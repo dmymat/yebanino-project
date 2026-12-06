@@ -1,0 +1,1234 @@
+{
+ "_info": "LOKAL A2 - geometry in metres, taken from the scanned plan. Plan coordinates: X to the right, Y DOWN the drawing (Y=0 is the inner face of the garden/terrace wall, Y=9.70 the inner face of the street/entrance wall). Change a number here and rerun the scripts: everything is rebuilt from this file.",
+ "_calibration": {
+  "px_per_m": 37.4,
+  "check": "room 2/4: 11.20 m2 measured vs 11.21 m2 in the table; ground-floor interior 5.30 x 9.70 m",
+  "accuracy": "+/- 5..10 cm (low-resolution scan); measure one real wall with a tape and correct if needed"
+ },
+ "defaults": {
+  "interior_wall_t": 0.1,
+  "door_head": 2.05,
+  "window_frame": 0.06
+ },
+ "floors": [
+  {
+   "name": "Parter",
+   "elevation": 0.0,
+   "height": 2.7,
+   "slab_above": 0.25,
+   "walls": [
+    {
+     "id": "sciana_lewa_miedzylokalowa",
+     "axis": "y",
+     "at": -0.125,
+     "t": 0.25,
+     "from": -0.4,
+     "to": 10.08,
+     "h": 2.95,
+     "ext": true
+    },
+    {
+     "id": "sciana_prawa",
+     "axis": "y",
+     "at": 5.5,
+     "t": 0.4,
+     "from": -0.4,
+     "to": 10.08,
+     "h": 2.95,
+     "ext": true
+    },
+    {
+     "id": "sciana_ogrodowa",
+     "axis": "x",
+     "at": -0.2,
+     "t": 0.4,
+     "from": 0.0,
+     "to": 5.3,
+     "h": 2.95,
+     "ext": true,
+     "openings": [
+      {
+       "from": 1.1,
+       "to": 3.93,
+       "sill": 0.0,
+       "head": 2.3,
+       "kind": "glassdoor"
+      }
+     ]
+    },
+    {
+     "id": "sciana_frontowa",
+     "axis": "x",
+     "at": 9.89,
+     "t": 0.38,
+     "from": 0.0,
+     "to": 5.3,
+     "h": 2.95,
+     "ext": true,
+     "openings": [
+      {
+       "from": 1.02,
+       "to": 2.01,
+       "sill": 0.0,
+       "head": 2.15,
+       "kind": "door_ext"
+      },
+      {
+       "from": 3.18,
+       "to": 4.57,
+       "sill": 0.9,
+       "head": 2.3,
+       "kind": "window"
+      }
+     ]
+    },
+    {
+     "id": "wiatrolap_spizarka",
+     "axis": "y",
+     "at": 2.87,
+     "t": 0.1,
+     "from": 8.02,
+     "to": 9.7
+    },
+    {
+     "id": "wc_wiatrolap",
+     "axis": "x",
+     "at": 8.07,
+     "t": 0.1,
+     "from": 0.0,
+     "to": 2.82,
+     "openings": [
+      {
+       "from": 1.59,
+       "to": 2.57,
+       "sill": 0.0,
+       "head": 2.05,
+       "kind": "door",
+       "flip": true,
+       "hinge": "to",
+       "_note": "hinged door 90 (same width as the entrance), opens into the vestibule, hinge on the pantry-wall side"
+      }
+     ]
+    },
+    {
+     "id": "spizarka_kuchnia",
+     "axis": "x",
+     "at": 8.62,
+     "t": 0.1,
+     "from": 2.92,
+     "to": 5.3,
+     "openings": [
+      {
+       "from": 2.94,
+       "to": 3.82,
+       "sill": 0.0,
+       "head": 2.05,
+       "kind": "door"
+      }
+     ]
+    },
+    {
+     "id": "schody_bok",
+     "axis": "y",
+     "at": 1.36,
+     "t": 0.1,
+     "from": 5.51,
+     "to": 8.02,
+     "openings": [
+      {
+       "from": 6.94,
+       "to": 7.82,
+       "sill": 0.0,
+       "head": 2.05,
+       "kind": "door"
+      }
+     ]
+    },
+    {
+     "id": "wc_pod_schodami",
+     "axis": "x",
+     "at": 5.56,
+     "t": 0.1,
+     "from": 0.0,
+     "to": 1.31,
+     "h": 1.75,
+     "_note": "WC closes under the stair soffit (top goes into the step above, no gap)"
+    }
+   ],
+   "boxes": [
+    {
+     "id": "slup_schody",
+     "kind": "wall",
+     "min": [
+      1.2,
+      2.83,
+      0.0
+     ],
+     "max": [
+      1.42,
+      3.07,
+      2.69
+     ]
+    },
+    {
+     "id": "szacht_wc",
+     "kind": "wall",
+     "min": [
+      0.0,
+      7.43,
+      0.0
+     ],
+     "max": [
+      0.17,
+      8.02,
+      2.69
+     ]
+    },
+    {
+     "id": "szacht_kuchnia",
+     "kind": "wall",
+     "min": [
+      4.65,
+      5.64,
+      0.0
+     ],
+     "max": [
+      5.3,
+      6.63,
+      2.69
+     ]
+    },
+    {
+     "id": "blat_kuchnia_1",
+     "kind": "counter",
+     "min": [
+      2.65,
+      6.0,
+      0.0
+     ],
+     "max": [
+      4.65,
+      6.6,
+      0.9
+     ]
+    },
+    {
+     "id": "blat_kuchnia_2",
+     "kind": "counter",
+     "min": [
+      4.7,
+      6.63,
+      0.0
+     ],
+     "max": [
+      5.3,
+      8.57,
+      0.9
+     ]
+    },
+    {
+     "id": "wc_schody_slup",
+     "kind": "wall",
+     "min": [
+      1.18,
+      5.51,
+      0.0
+     ],
+     "max": [
+      1.31,
+      5.61,
+      2.7
+     ],
+     "_note": "closes the slot between the stair edge and the WC side wall"
+    },
+    {
+     "id": "pod_schodami_bok_1",
+     "kind": "wall",
+     "min": [
+      1.18,
+      5.61,
+      1.69
+     ],
+     "max": [
+      1.31,
+      5.79,
+      2.7
+     ],
+     "_note": "closes the gap between the stair and the attic slab above the WC"
+    },
+    {
+     "id": "pod_schodami_bok_2",
+     "kind": "wall",
+     "min": [
+      1.18,
+      5.79,
+      2.43
+     ],
+     "max": [
+      1.31,
+      6.66,
+      2.7
+     ],
+     "_note": "closes the gap between the stair and the attic slab above the WC"
+    },
+    {
+     "id": "pod_schodami_czolo_1",
+     "kind": "wall",
+     "min": [
+      0.0,
+      6.66,
+      2.06
+     ],
+     "max": [
+      0.17,
+      6.71,
+      2.7
+     ],
+     "_note": "closes the gap between the stair and the attic slab above the WC"
+    },
+    {
+     "id": "pod_schodami_czolo_2",
+     "kind": "wall",
+     "min": [
+      0.15,
+      6.66,
+      2.24
+     ],
+     "max": [
+      0.68,
+      6.71,
+      2.7
+     ],
+     "_note": "closes the gap between the stair and the attic slab above the WC"
+    },
+    {
+     "id": "pod_schodami_czolo_3",
+     "kind": "wall",
+     "min": [
+      0.66,
+      6.66,
+      2.43
+     ],
+     "max": [
+      1.31,
+      6.71,
+      2.7
+     ],
+     "_note": "closes the gap between the stair and the attic slab above the WC"
+    }
+   ],
+   "railings": [
+    {
+     "id": "balustrada_schody",
+     "axis": "y",
+     "at": 1.215,
+     "t": 0.04,
+     "style": "pipe",
+     "height": 0.9,
+     "_note": "starts after the bottom winder so the stair can be entered from the living room",
+     "profile": [
+      [
+       3.85,
+       0.6
+      ],
+      [
+       5.46,
+       1.81
+      ]
+     ],
+     "face": -1,
+     "gap": 0.035
+    },
+    {
+     "id": "balustrada_schody_dol",
+     "axis": "x",
+     "at": 2.8,
+     "t": 0.04,
+     "style": "pipe",
+     "height": 0.9,
+     "_note": "along the open garden-side edge of the bottom winder, from the column to the party wall",
+     "profile": [
+      [
+       1.15,
+       0.18
+      ],
+      [
+       0.05,
+       0.37
+      ]
+     ],
+     "face": 1,
+     "gap": 0.03
+    }
+   ],
+   "stairs": {
+    "_note": "16 risers up to the attic floor (2.90 m). Turn at the start (entered from the living room), straight flight, turn at the top towards the corridor.",
+    "risers": 16,
+    "width_x": [
+     0.0,
+     1.18
+    ],
+    "start_winder": {
+     "pivot": [
+      1.18,
+      3.79
+     ],
+     "path": [
+      [
+       1.18,
+       3.07
+      ],
+      [
+       1.18,
+       2.83
+      ],
+      [
+       0.0,
+       2.83
+      ],
+      [
+       0.0,
+       3.79
+      ]
+     ],
+     "steps": 3
+    },
+    "flight": {
+     "y_from": 3.79,
+     "y_to": 5.79,
+     "steps": 8
+    },
+    "end_winder": {
+     "pivot": [
+      1.18,
+      5.79
+     ],
+     "path": [
+      [
+       0.0,
+       5.79
+      ],
+      [
+       0.0,
+       6.66
+      ],
+      [
+       1.18,
+       6.66
+      ]
+     ],
+     "steps": 4
+    },
+    "blocked_to_y": 5.51
+   },
+   "rooms": [
+    {
+     "id": "1/4",
+     "name": "Salon z jadalnią",
+     "ua": "Вітальня + їдальня",
+     "area": 31.01,
+     "finish": "wood",
+     "rects": [
+      [
+       0.0,
+       0.0,
+       5.3,
+       9.7
+      ]
+     ],
+     "label": [
+      3.0,
+      2.4
+     ]
+    },
+    {
+     "id": "1/3",
+     "name": "Aneks kuchenny",
+     "ua": "Кухня",
+     "area": 5.08,
+     "finish": "tile",
+     "rects": [
+      [
+       1.31,
+       5.51,
+       5.3,
+       8.57
+      ]
+     ],
+     "label": [
+      3.6,
+      7.6
+     ]
+    },
+    {
+     "id": "1/1",
+     "name": "Wiatrołap",
+     "ua": "Тамбур",
+     "area": 4.09,
+     "finish": "tile",
+     "rects": [
+      [
+       0.0,
+       8.12,
+       2.82,
+       9.7
+      ]
+     ],
+     "label": [
+      1.4,
+      8.9
+     ]
+    },
+    {
+     "id": "1/2",
+     "name": "Spiżarka",
+     "ua": "Комора",
+     "area": 2.34,
+     "finish": "tile",
+     "rects": [
+      [
+       2.92,
+       8.67,
+       5.3,
+       9.7
+      ],
+      [
+       2.94,
+       8.57,
+       3.82,
+       8.67
+      ]
+     ],
+     "label": [
+      4.1,
+      9.2
+     ]
+    },
+    {
+     "id": "1/5",
+     "name": "WC",
+     "ua": "Туалет (під сходами)",
+     "area": 2.39,
+     "finish": "tile",
+     "rects": [
+      [
+       0.0,
+       5.61,
+       1.31,
+       8.02
+      ]
+     ],
+     "label": [
+      0.65,
+      6.9
+     ]
+    },
+    {
+     "id": "1/7",
+     "name": "Schody",
+     "ua": "Сходи",
+     "area": 3.59,
+     "finish": "wood",
+     "rects": [],
+     "label": [
+      0.6,
+      4.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Poddasze",
+   "elevation": 2.95,
+   "height": 2.7,
+   "slab_above": 0.2,
+   "floor_slab": {
+    "thickness": 0.25,
+    "rects": [
+     [
+      0.0,
+      0.0,
+      5.3,
+      3.04
+     ],
+     [
+      1.18,
+      3.04,
+      5.3,
+      6.66
+     ],
+     [
+      0.0,
+      6.66,
+      5.3,
+      9.7
+     ]
+    ]
+   },
+   "walls": [
+    {
+     "id": "sciana_lewa_miedzylokalowa",
+     "axis": "y",
+     "at": -0.125,
+     "t": 0.25,
+     "from": -0.67,
+     "to": 10.34,
+     "h": 2.7,
+     "ext": true
+    },
+    {
+     "id": "sciana_prawa_szczytowa",
+     "axis": "y",
+     "at": 5.41,
+     "t": 0.22,
+     "from": -0.4,
+     "to": 10.08,
+     "h": 2.7,
+     "ext": true,
+     "top": [
+      [
+       -0.4,
+       2.0
+      ],
+      [
+       0,
+       2.0
+      ],
+      [
+       1.9,
+       2.7
+      ],
+      [
+       7.799999999999999,
+       2.7
+      ],
+      [
+       9.7,
+       2.0
+      ],
+      [
+       10.08,
+       2.0
+      ]
+     ],
+     "_note": "gable wall cut along the roof slopes (top profile along Y)"
+    },
+    {
+     "id": "lukarna_ogrodowa",
+     "axis": "x",
+     "at": -0.51,
+     "t": 0.32,
+     "from": 0.0,
+     "to": 4.12,
+     "h": 2.7,
+     "ext": true,
+     "openings": [
+      {
+       "from": 1.04,
+       "to": 2.11,
+       "sill": 0.0,
+       "head": 2.3,
+       "kind": "window",
+       "french": true
+      },
+      {
+       "from": 2.78,
+       "to": 3.9,
+       "sill": 0.0,
+       "head": 2.3,
+       "kind": "window",
+       "french": true
+      }
+     ],
+     "top": [
+      [
+       0,
+       2.7
+      ],
+      [
+       3.2,
+       2.7
+      ],
+      [
+       4.12,
+       2.45
+      ]
+     ]
+    },
+    {
+     "id": "scianka_kolankowa_ogrod",
+     "axis": "x",
+     "at": -0.2,
+     "t": 0.4,
+     "from": 4.52,
+     "to": 5.3,
+     "h": 2.0,
+     "ext": true,
+     "_note": "knee wall ~2.0 m, slope ~20 deg (user drawing)"
+    },
+    {
+     "id": "lukarna_frontowa",
+     "axis": "x",
+     "at": 10.155,
+     "t": 0.37,
+     "from": 0.0,
+     "to": 4.12,
+     "h": 2.7,
+     "ext": true,
+     "openings": [
+      {
+       "from": 0.91,
+       "to": 2.11,
+       "sill": 0.9,
+       "head": 2.2,
+       "kind": "window"
+      },
+      {
+       "from": 2.65,
+       "to": 3.95,
+       "sill": 0.9,
+       "head": 2.2,
+       "kind": "window"
+      }
+     ],
+     "top": [
+      [
+       0,
+       2.7
+      ],
+      [
+       3.2,
+       2.7
+      ],
+      [
+       4.12,
+       2.45
+      ]
+     ]
+    },
+    {
+     "id": "scianka_kolankowa_front",
+     "axis": "x",
+     "at": 9.89,
+     "t": 0.38,
+     "from": 4.52,
+     "to": 5.3,
+     "h": 2.0,
+     "ext": true,
+     "_note": "knee wall ~2.0 m, slope ~20 deg (user drawing)"
+    },
+    {
+     "id": "sypialnie_25_24_lazienka",
+     "axis": "y",
+     "at": 2.61,
+     "t": 0.1,
+     "from": -0.35,
+     "to": 6.66,
+     "openings": [
+      {
+       "from": 3.2,
+       "to": 4.08,
+       "sill": 0.0,
+       "head": 2.05,
+       "kind": "door",
+       "hinge": "to"
+      },
+      {
+       "from": 5.14,
+       "to": 6.02,
+       "sill": 0.0,
+       "head": 2.05,
+       "kind": "door",
+       "flip": true
+      }
+     ]
+    },
+    {
+     "id": "sypialnia_25_dol",
+     "axis": "x",
+     "at": 2.99,
+     "t": 0.1,
+     "from": 0.0,
+     "to": 2.56,
+     "openings": [
+      {
+       "from": 1.47,
+       "to": 2.35,
+       "sill": 0.0,
+       "head": 2.05,
+       "kind": "door",
+       "hinge": "to"
+      }
+     ]
+    },
+    {
+     "id": "lazienka_gora",
+     "axis": "x",
+     "at": 4.28,
+     "t": 0.1,
+     "from": 2.66,
+     "to": 5.3
+    },
+    {
+     "id": "sypialnia_22_gora",
+     "axis": "x",
+     "at": 6.71,
+     "t": 0.1,
+     "from": 0.0,
+     "to": 5.3,
+     "openings": [
+      {
+       "from": 1.31,
+       "to": 2.19,
+       "sill": 0.0,
+       "head": 2.05,
+       "kind": "door",
+       "flip": true
+      }
+     ]
+    },
+    {
+     "id": "lukarna_ogrodowa_naroze",
+     "axis": "x",
+     "at": -0.51,
+     "t": 0.32,
+     "from": 4.12,
+     "to": 4.52,
+     "ext": true,
+     "top": [
+      [
+       4.12,
+       2.6500000000000004
+      ],
+      [
+       4.52,
+       2.15
+      ]
+     ],
+     "_note": "dormer corner sloping down to the knee wall (smooth transition)"
+    },
+    {
+     "id": "lukarna_frontowa_naroze",
+     "axis": "x",
+     "at": 10.155,
+     "t": 0.37,
+     "from": 4.12,
+     "to": 4.52,
+     "ext": true,
+     "top": [
+      [
+       4.12,
+       2.6500000000000004
+      ],
+      [
+       4.52,
+       2.15
+      ]
+     ],
+     "_note": "dormer corner sloping down to the knee wall (smooth transition)"
+    },
+    {
+     "id": "lukarna_bok_ogrod",
+     "axis": "x",
+     "at": -0.175,
+     "t": 0.35,
+     "from": 4.12,
+     "to": 4.52,
+     "ext": true,
+     "top": [
+      [
+       4.12,
+       2.6500000000000004
+      ],
+      [
+       4.52,
+       2.15
+      ]
+     ]
+    },
+    {
+     "id": "lukarna_bok_front",
+     "axis": "x",
+     "at": 9.835,
+     "t": 0.27,
+     "from": 4.12,
+     "to": 4.52,
+     "ext": true,
+     "top": [
+      [
+       4.12,
+       2.6500000000000004
+      ],
+      [
+       4.52,
+       2.15
+      ]
+     ]
+    }
+   ],
+   "boxes": [
+    {
+     "id": "slup_1",
+     "kind": "wall",
+     "min": [
+      0.91,
+      2.81,
+      0.0
+     ],
+     "max": [
+      1.23,
+      3.07,
+      2.69
+     ]
+    },
+    {
+     "id": "slup_2",
+     "kind": "wall",
+     "min": [
+      0.91,
+      6.68,
+      0.0
+     ],
+     "max": [
+      1.23,
+      6.95,
+      2.69
+     ]
+    },
+    {
+     "id": "szacht_1",
+     "kind": "wall",
+     "min": [
+      0.0,
+      7.4,
+      0.0
+     ],
+     "max": [
+      0.32,
+      8.2,
+      2.69
+     ]
+    },
+    {
+     "id": "szacht_lazienka",
+     "kind": "wall",
+     "min": [
+      4.39,
+      6.34,
+      0.0
+     ],
+     "max": [
+      5.3,
+      6.66,
+      2.69
+     ]
+    }
+   ],
+   "railings": [
+    {
+     "id": "barierka_otwor",
+     "axis": "y",
+     "at": 1.15,
+     "t": 0.04,
+     "style": "pipe",
+     "height": 1.0,
+     "profile": [
+      [
+       3.07,
+       0.0
+      ],
+      [
+       5.79,
+       0.0
+      ]
+     ],
+     "face": 1,
+     "gap": 0.03,
+     "drop": 0.2
+    }
+   ],
+   "roof_slopes": [
+    {
+     "_note": "sloped ceiling in the 1.2 m strip outside the dormers",
+     "x": [
+      4.12,
+      5.3
+     ],
+     "y_low": 0.0,
+     "y_high": 1.9,
+     "z_low": 2.0,
+     "z_high": 2.7,
+     "cheek_top": 2.49
+    },
+    {
+     "x": [
+      4.12,
+      5.3
+     ],
+     "y_low": 9.7,
+     "y_high": 7.799999999999999,
+     "z_low": 2.0,
+     "z_high": 2.7,
+     "cheek_top": 2.48
+    }
+   ],
+   "ceiling_rects": [
+    [
+     4.12,
+     1.9,
+     5.3,
+     7.799999999999999
+    ]
+   ],
+   "rooms": [
+    {
+     "id": "2/5",
+     "name": "Sypialnia",
+     "ua": "Кабінет",
+     "area": 7.92,
+     "finish": "wood",
+     "rects": [
+      [
+       0.0,
+       -0.35,
+       2.56,
+       2.94
+      ]
+     ],
+     "label": [
+      1.4,
+      1.2
+     ]
+    },
+    {
+     "id": "2/4",
+     "name": "Sypialnia",
+     "ua": "Дитяча",
+     "area": 10.69,
+     "finish": "wood",
+     "rects": [
+      [
+       2.66,
+       -0.35,
+       4.12,
+       4.23
+      ],
+      [
+       4.12,
+       0.0,
+       5.3,
+       4.23
+      ]
+     ],
+     "label": [
+      3.9,
+      1.8
+     ],
+     "ua2": "Спальня"
+    },
+    {
+     "id": "2/1",
+     "name": "Korytarz",
+     "ua": "Коридор",
+     "area": 4.54,
+     "finish": "wood",
+     "rects": [
+      [
+       1.18,
+       3.04,
+       2.56,
+       6.66
+      ],
+      [
+       1.39,
+       2.94,
+       2.56,
+       3.04
+      ],
+      [
+       2.56,
+       3.2,
+       2.66,
+       4.08
+      ],
+      [
+       2.56,
+       5.14,
+       2.66,
+       6.02
+      ],
+      [
+       1.31,
+       6.66,
+       2.19,
+       6.76
+      ]
+     ],
+     "label": [
+      1.95,
+      5.0
+     ]
+    },
+    {
+     "id": "2/3",
+     "name": "Łazienka",
+     "ua": "Ванна",
+     "area": 5.66,
+     "finish": "tile",
+     "rects": [
+      [
+       2.66,
+       4.33,
+       5.3,
+       6.66
+      ]
+     ],
+     "label": [
+      3.7,
+      5.4
+     ]
+    },
+    {
+     "id": "2/2",
+     "name": "Sypialnia",
+     "ua": "Спальня",
+     "area": 15.37,
+     "finish": "wood",
+     "rects": [
+      [
+       0.0,
+       6.76,
+       4.12,
+       9.97
+      ],
+      [
+       4.12,
+       6.76,
+       5.3,
+       9.7
+      ]
+     ],
+     "label": [
+      2.4,
+      8.4
+     ],
+     "ua2": "Дитяча"
+    }
+   ],
+   "ceiling_polys": [
+    [
+     [
+      0,
+      -0.35
+     ],
+     [
+      3.2,
+      -0.35
+     ],
+     [
+      4.12,
+      1.9
+     ],
+     [
+      4.12,
+      7.799999999999999
+     ],
+     [
+      3.2,
+      9.97
+     ],
+     [
+      0,
+      9.97
+     ]
+    ]
+   ],
+   "ceiling_tris": [
+    [
+     [
+      3.2,
+      9.97,
+      2.7
+     ],
+     [
+      4.12,
+      9.97,
+      2.45
+     ],
+     [
+      4.12,
+      7.799999999999999,
+      2.7
+     ]
+    ],
+    [
+     [
+      3.2,
+      -0.35,
+      2.7
+     ],
+     [
+      4.12,
+      -0.35,
+      2.45
+     ],
+     [
+      4.12,
+      1.9,
+      2.7
+     ]
+    ]
+   ],
+   "_note_hip": "dormer corner hip facet from the interior photo: ceiling drops from 2.7 at X 2.8 to ~2.3 at the dormer side X 4.12 (estimated)"
+  }
+ ],
+ "furniture_sketch": {
+  "_note": "rough placeholder boxes taken from the furniture outlines on the scan; to be replaced with real models",
+  "Parter": [
+   {
+    "id": "stol_jadalnia",
+    "min": [
+     3.05,
+     4.25,
+     0.0
+    ],
+    "max": [
+     4.8,
+     5.05,
+     0.75
+    ],
+    "kind": "table"
+   },
+   {
+    "id": "sofa",
+    "min": [
+     3.0,
+     1.6,
+     0.0
+    ],
+    "max": [
+     4.9,
+     2.45,
+     0.8
+    ],
+    "kind": "sofa"
+   }
+  ],
+  "Poddasze": [
+   {
+    "id": "lozko_22",
+    "min": [
+     2.8,
+     7.1,
+     0.0
+    ],
+    "max": [
+     4.4,
+     9.0,
+     0.5
+    ],
+    "kind": "bed"
+   }
+  ]
+ }
+}

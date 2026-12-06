@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="795" height="1248" viewBox="0 0 795 1248">
+<rect width="100%" height="100%" fill="white"/>
+<rect x="125.0" y="140.0" width="530.0" height="970.0" fill="#f5efe4" stroke="none"><title>1/4 Salon z jadalnią</title></rect>
+<rect x="256.0" y="691.0" width="399.0" height="306.0" fill="#f5efe4" stroke="none"><title>1/3 Aneks kuchenny</title></rect>
+<rect x="125.0" y="952.0" width="282.0" height="158.0" fill="#f5efe4" stroke="none"><title>1/1 Wiatrołap</title></rect>
+<rect x="417.0" y="1007.0" width="238.0" height="103.0" fill="#f5efe4" stroke="none"><title>1/2 Spiżarka</title></rect>
+<rect x="419.0" y="997.0" width="88.0" height="10.0" fill="#f5efe4" stroke="none"><title>1/2 Spiżarka</title></rect>
+<rect x="125.0" y="701.0" width="131.0" height="241.0" fill="#f5efe4" stroke="none"><title>1/5 WC</title></rect>
+<rect x="245.0" y="423.0" width="22.0" height="24.0" fill="#3c3c3c" stroke="#666"/>
+<rect x="125.0" y="883.0" width="17.0" height="59.0" fill="#3c3c3c" stroke="#666"/>
+<rect x="590.0" y="704.0" width="65.0" height="99.0" fill="#3c3c3c" stroke="#666"/>
+<rect x="390.0" y="740.0" width="200.0" height="60.0" fill="#e1e1e1" stroke="#666"/>
+<rect x="595.0" y="803.0" width="60.0" height="194.0" fill="#e1e1e1" stroke="#666"/>
+<rect x="243.0" y="691.0" width="13.0" height="10.0" fill="#3c3c3c" stroke="#666"/>
+<rect x="100.0" y="100.0" width="25.0" height="1048.0" fill="#282828"><title>sciana_lewa_miedzylokalowa</title></rect>
+<rect x="655.0" y="100.0" width="40.0" height="1048.0" fill="#282828"><title>sciana_prawa</title></rect>
+<rect x="125.0" y="100.0" width="110.0" height="40.0" fill="#282828"><title>sciana_ogrodowa</title></rect>
+<rect x="518.0" y="100.0" width="137.0" height="40.0" fill="#282828"><title>sciana_ogrodowa</title></rect>
+<rect x="235.0" y="100.0" width="283.0" height="40.0" fill="none" stroke="#2870c8" stroke-width="2"><title>glassdoor</title></rect>
+<rect x="125.0" y="1110.0" width="102.0" height="38.0" fill="#282828"><title>sciana_frontowa</title></rect>
+<rect x="326.0" y="1110.0" width="117.0" height="38.0" fill="#282828"><title>sciana_frontowa</title></rect>
+<rect x="582.0" y="1110.0" width="73.0" height="38.0" fill="#282828"><title>sciana_frontowa</title></rect>
+<rect x="227.0" y="1110.0" width="99.0" height="38.0" fill="none" stroke="#9b3c3c" stroke-width="2"><title>door_ext</title></rect>
+<rect x="443.0" y="1110.0" width="139.0" height="38.0" fill="none" stroke="#2870c8" stroke-width="2"><title>window</title></rect>
+<rect x="407.0" y="942.0" width="10.0" height="168.0" fill="#282828"><title>wiatrolap_spizarka</title></rect>
+<rect x="125.0" y="942.0" width="159.0" height="10.0" fill="#282828"><title>wc_wiatrolap</title></rect>
+<rect x="382.0" y="942.0" width="25.0" height="10.0" fill="#282828"><title>wc_wiatrolap</title></rect>
+<rect x="284.0" y="942.0" width="98.0" height="10.0" fill="none" stroke="#9b3c3c" stroke-width="2"><title>door</title></rect>
+<rect x="417.0" y="997.0" width="2.0" height="10.0" fill="#282828"><title>spizarka_kuchnia</title></rect>
+<rect x="507.0" y="997.0" width="148.0" height="10.0" fill="#282828"><title>spizarka_kuchnia</title></rect>
+<rect x="419.0" y="997.0" width="88.0" height="10.0" fill="none" stroke="#9b3c3c" stroke-width="2"><title>door</title></rect>
+<rect x="256.0" y="691.0" width="10.0" height="143.0" fill="#282828"><title>schody_bok</title></rect>
+<rect x="256.0" y="922.0" width="10.0" height="20.0" fill="#282828"><title>schody_bok</title></rect>
+<rect x="256.0" y="834.0" width="10.0" height="88.0" fill="none" stroke="#9b3c3c" stroke-width="2"><title>door</title></rect>
+<rect x="125.0" y="691.0" width="131.0" height="10.0" fill="#282828"><title>wc_pod_schodami</title></rect>
+<text x="425.0" y="380.0" font-family="Segoe UI, Arial" font-size="22" text-anchor="middle">1/4 Вітальня + їдальня 31.01 m²</text>
+<text x="485.0" y="900.0" font-family="Segoe UI, Arial" font-size="22" text-anchor="middle">1/3 Кухня 5.08 m²</text>
+<text x="265.0" y="1030.0" font-family="Segoe UI, Arial" font-size="22" text-anchor="middle">1/1 Тамбур 4.09 m²</text>
+<text x="535.0" y="1060.0" font-family="Segoe UI, Arial" font-size="22" text-anchor="middle">1/2 Комора 2.34 m²</text>
+<text x="190.0" y="830.0" font-family="Segoe UI, Arial" font-size="22" text-anchor="middle">1/5 Туалет (під сходами) 2.39 m²</text>
+<text x="185.0" y="540.0" font-family="Segoe UI, Arial" font-size="22" text-anchor="middle">1/7 Сходи 3.59 m²</text>
+</svg>

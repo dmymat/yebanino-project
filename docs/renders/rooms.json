@@ -16,5 +16,11 @@
   "name": "Туалет",
   "img": "img/parter_wc.jpg",
   "v": 1796593497
+ },
+ {
+  "id": "poddasze_spalnia",
+  "name": "Спальня",
+  "img": "img/poddasze_spalnia.jpg",
+  "v": 1796596208
  }
 ]

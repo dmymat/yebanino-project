@@ -22,5 +22,11 @@
   "name": "Спальня",
   "img": "img/poddasze_spalnia.jpg",
   "v": 1796596208
+ },
+ {
+  "id": "poddasze_dytyacha",
+  "name": "Дитяча",
+  "img": "img/poddasze_dytyacha.jpg",
+  "v": 1796599217
  }
 ]

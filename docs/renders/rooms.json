@@ -10,5 +10,11 @@
   "name": "Кухня",
   "img": "img/parter_kuhnya.jpg",
   "v": 1796590821
+ },
+ {
+  "id": "parter_wc",
+  "name": "Туалет",
+  "img": "img/parter_wc.jpg",
+  "v": 1796593497
  }
 ]

@@ -34,5 +34,11 @@
   "name": "Кабінет",
   "img": "img/poddasze_kabinet.jpg",
   "v": 1796602143
+ },
+ {
+  "id": "poddasze_vanna",
+  "name": "Ванна",
+  "img": "img/poddasze_vanna.jpg",
+  "v": 1796604591
  }
 ]

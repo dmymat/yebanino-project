@@ -28,5 +28,11 @@
   "name": "Дитяча",
   "img": "img/poddasze_dytyacha.jpg",
   "v": 1796599217
+ },
+ {
+  "id": "poddasze_kabinet",
+  "name": "Кабінет",
+  "img": "img/poddasze_kabinet.jpg",
+  "v": 1796602143
  }
 ]

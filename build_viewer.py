@@ -6,6 +6,8 @@ The docs/ folder is ready for GitHub Pages (Settings -> Pages -> Branch: main, f
 import json
 import os
 
+import areas
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -18,6 +20,7 @@ def main():
         furn = json.load(f)
     html = html.replace("/*__PLAN__*/null", json.dumps(plan, ensure_ascii=False))
     html = html.replace("/*__FURN__*/null", json.dumps(furn, ensure_ascii=False))
+    html = html.replace("/*__AREAS__*/null", json.dumps(areas.summary(areas.compute()), ensure_ascii=False))
     out = os.path.join(HERE, "docs")
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:

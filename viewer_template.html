@@ -31,6 +31,18 @@
     box-shadow: 0 1px 4px rgba(0,0,0,.15); pointer-events: none; white-space: nowrap; }
   .lbl b { display: block; font-size: 12px; }
   .lbl span { color: var(--mute); font-size: 11px; }
+  #areas { position: fixed; z-index: 5; right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 64px); width: 300px;
+    max-height: calc(100% - 150px); overflow: auto; background: var(--panel); border-radius: 12px; padding: 10px 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.12); font-size: 13px; }
+  #areas h2 { font-size: 14px; margin: 2px 0 6px; } #areas h3 { font-size: 13px; margin: 10px 0 3px; color: var(--acc); }
+  #areas table { width: 100%; border-collapse: collapse; }
+  #areas td { padding: 2px 0; vertical-align: top; } #areas td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: 8px; }
+  #areas tr.sub td { color: var(--mute); font-size: 12px; padding-left: 10px; } #areas tr.sub td.n { padding-left: 8px; }
+  #areas tr.tot td { font-weight: 600; border-top: 1px solid #d9dde2; }
+  #areas .note { color: var(--mute); font-size: 11px; margin-top: 8px; line-height: 1.3; }
+  #areas .x { float: right; min-height: 0; padding: 0 4px; font-size: 18px; line-height: 1; color: var(--mute); }
+  #areas.hide { display: none; }
+  @media (max-width: 800px) { #areas { left: 10px; right: 10px; width: auto; max-height: calc(100% - 190px); } }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 9; background: var(--bg); color: var(--mute); }
   @media (max-width: 640px) {
     #top h1 { font-size: 13px; }
@@ -64,6 +76,7 @@
   </div>
   <button id="topView" class="solo">Зверху</button>
   <button id="lblBtn" class="solo on" title="Показати / сховати підписи кімнат">Підписи</button>
+  <button id="areaBtn" class="solo" title="Площі оздоблення по поверху">Площі м²</button>
   <button id="rendBtn" class="solo" title="Фотореалістичні панорами 360° по кімнатах" onclick="location.href='renders/'">Рендери 360°</button>
   <div class="grp" id="walkFloorGrp" style="display:none">
     <button data-wf="0" class="on">Партер</button>
@@ -76,6 +89,7 @@
   <select id="tour" style="display:none"><option value="">Точки огляду…</option></select>
 </div>
 <div id="hint"></div>
+<div id="areas" class="hide"></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -85,6 +99,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const PLAN = /*__PLAN__*/null;
 const FURN = /*__FURN__*/null;
+const AREAS = /*__AREAS__*/null;   // finish areas per floor, from areas.py
 
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const EYE = 1.6;
@@ -1110,7 +1125,7 @@ function setWalkPose(x, z, fi, lookX, lookZ) {
   walk.pitch = -0.08;
   camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
 }
-function syncWalkFloor() { document.querySelectorAll('#walkFloorGrp button').forEach(b => b.classList.toggle('on', +b.dataset.wf === walk.floor)); }
+function syncWalkFloor() { document.querySelectorAll('#walkFloorGrp button').forEach(b => b.classList.toggle('on', +b.dataset.wf === walk.floor)); renderAreas(); }
 const WALK_START = [   // where you land when you pick a floor in walk mode
   { f: 'Parter', x: 2.0, y: 5.4, look: [3.6, 0.6] },
   { f: 'Poddasze', x: 1.75, y: 6.25, look: [2.6, 9.4] },
@@ -1176,6 +1191,40 @@ function updateWalk(dt) {
   }
 }
 
+// ------------------------------------------------------------------ finish areas panel
+const fmt = v => v.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const roomName = r => (state.variant === 2 && r.ua2) || r.ua;
+function areasHTML(f) {
+  const row = (t, v, cls = '') => `<tr class="${cls}"><td>${t}</td><td class="n">${fmt(v)} м²</td></tr>`;
+  const R = f.rooms, tileR = R.filter(r => r.finish === 'tile' && r.floor), woodR = R.filter(r => r.finish !== 'tile' && r.floor);
+  let h = `<h3>${f.name === 'Parter' ? 'Партер (1 поверх)' : 'Мансарда (2 поверх)'}</h3><table>`;
+  h += row('Плитка на підлогу', f.floor_tile, 'tot') + tileR.map(r => row(roomName(r) + (r.id === '1/3' ? ' + прохід' : ''), r.floor, 'sub')).join('');
+  h += row('Дерев’яна підлога', f.floor_wood, 'tot') + woodR.map(r => row(roomName(r), r.floor, 'sub')).join('');
+  h += row('Плитка на стіни', f.wall_tile, 'tot') + R.filter(r => r.tile_w).map(r => row(roomName(r) + (r.id === '1/3' ? ' (фартух, шахта)' : ''), r.tile_w, 'sub')).join('');
+  if (f.stairs) {
+    const s = f.stairs;
+    h += row(`Плитка на сходи (${s.n} сходинок)`, s.total, 'tot') + row('проступи (зверху)', s.treads, 'sub') + row('підступенки', s.risers, 'sub') + row('бік з боку кімнати', s.side, 'sub');
+  }
+  h += '</table>';
+  for (const w of f.wet) h += `<h3>${roomName(w)}</h3><table>${row('Плитка — підлога', w.floor)}${row('Плитка — стіни', w.wall)}${row('Разом', w.floor + w.wall, 'tot')}</table>`;
+  h += `<h3>Фарбування</h3><table>${row('Стіни', f.paint, 'tot')}${R.filter(r => r.paint).map(r => row(roomName(r), r.paint, 'sub')).join('')}`;
+  h += `${row('Стелі', f.ceil, 'tot')}${R.filter(r => r.ceil).map(r => row(roomName(r), r.ceil, 'sub')).join('')}</table>`;
+  return h;
+}
+function renderAreas() {
+  const el = document.getElementById('areas'); if (!AREAS) return;
+  const idx = state.mode === 'walk' ? [+walk.floor] : state.floor === 'all' ? [0, 1] : [+state.floor];
+  el.innerHTML = `<button class="x" title="Сховати">×</button><h2>Площі оздоблення</h2>` + idx.map(i => areasHTML(AREAS[i])).join('') +
+    `<div class="note">Розраховано з 3D-моделі, чисті площі без запасу (на плитку додайте ~10% на підрізку). Стіни — за вирахуванням вікон і дверей; ` +
+    `на мансарді враховано скоси. Підлога кухні — разом із проходом до туалету й тамбуру (як на плані). Під сходами у вітальні підлога не рахується.</div>`;
+  el.querySelector('.x').onclick = () => toggleAreas(false);
+}
+function toggleAreas(on) {
+  document.getElementById('areas').classList.toggle('hide', !on);
+  document.getElementById('areaBtn').classList.toggle('on', on);
+}
+document.getElementById('areaBtn').onclick = () => toggleAreas(document.getElementById('areas').classList.contains('hide'));
+
 // ------------------------------------------------------------------ UI
 document.querySelectorAll('#floorGrp button').forEach(b => b.onclick = () => { state.floor = b.dataset.floor; state.low = false; applyView(); orbitHome(); });
 document.querySelectorAll('#modeGrp button').forEach(b => b.onclick = () => {
@@ -1188,6 +1237,7 @@ function setVariant(v) {
   state.variant = v;
   VARIANT_OBJS.forEach(o => (o.visible = o.userData.variant === v));
   VARIANT_LABELS.forEach(f => f(v));
+  renderAreas();
   document.querySelectorAll('#varGrp button').forEach(b => b.classList.toggle('on', +b.dataset.v === v));
 }
 document.querySelectorAll('#varGrp button').forEach(b => b.onclick = () => setVariant(+b.dataset.v));
@@ -1204,6 +1254,7 @@ addEventListener('resize', () => {
 // ------------------------------------------------------------------ start
 build();
 applyView();
+if (innerWidth > 800) toggleAreas(true);   // desktop: panel open beside the model
 orbitHome();
 document.getElementById('loading').remove();
 const clock = new THREE.Clock();

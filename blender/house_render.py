@@ -23,11 +23,20 @@ POINTS = {   # id: floor, x, y, look x, look y, eye height
     'poddasze_vanna': ('Poddasze', 3.35, 5.5, 4.85, 5.34, 1.45),
     'poddasze_dytyacha': ('Poddasze', 3.8, 1.8, 4.87, 0.84, 1.45),
     'poddasze_kabinet': ('Poddasze', 1.6, 1.7, 0.35, 0.67, 1.45),
+    # attic variant 2: bedroom and kids' room swapped (scene from house_v2.glb)
+    'poddasze_spalnia_v2': ('Poddasze', 3.9, 1.6, 4.47, 3.4, 1.45),
+    'poddasze_dytyacha_v2': ('Poddasze', 1.9, 7.6, 4.87, 7.59, 1.45),
 }
+VARIANT = 2 if WHICH != 'all' and all(x.endswith('_v2') for x in WHICH.split(',')) else 1
+if VARIANT == 2:
+    POINTS = {k: v for k, v in POINTS.items() if k.endswith('_v2')}
+else:
+    POINTS = {k: v for k, v in POINTS.items() if not k.endswith('_v2')}
+BED, PILLOWS, THROW = (48, 113, 114) if VARIANT == 1 else (73, 125, 126)
 DROP = {0, 1, 2, 3, 4} | set(range(78, 88)) | {144, 145}       # living-room items rebuilt here (frames 88/89 stay)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, 'house_v1.glb'))
+bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, f'house_v{VARIANT}.glb'))
 SC = bpy.context.scene
 COL = bpy.data.collections.new('living'); SC.collection.children.link(COL)
 
@@ -563,7 +572,7 @@ for n_ in ('linen_heavy',):
 M['knit_mustard'] = tex_mat('knit_mustard', 'knitted_fleece', 0.3, res='1k', tint=(0.95, 0.80, 0.55), hs=(0.0, 2.2), nstr=1.2, sheen=0.5)
 M['knit_grey'] = tex_mat('knit_grey', 'knitted_fleece', 0.3, res='1k', tint=(0.84, 0.86, 0.87), hs=(0.0, 2.2), nstr=1.2, sheen=0.5)
 
-REBUILT = {48, 51, 55, 57, 113, 114, 140, 141, 142, 143}
+REBUILT = {BED, 51, 55, 57, PILLOWS, THROW, 140, 141, 142, 143}
 gone = set()
 for o in list(bpy.data.objects):
     m_ = re.match(r'^F(\d+)_', o.name)
@@ -574,7 +583,7 @@ for o in gone:
 
 GLBMAP = {'fabric': 'sofa', 'fabric2': 'sofa', 'cushion': 'oatmeal', 'duvet': 'bedlinen', 'linen': 'bedlinen',
           'oak': 'loak', 'oak_veneer': 'loak', 'white': 'matte', 'ceramic': 'ceramic', 'pipe': 'black'}
-RUGS = {53: 'rug', 61: 'knit_mustard', 106: 'knit_grey'}
+RUGS = {53: 'rug', 61: 'knit_mustard', 106: 'knit_grey', 76: 'rug', 71: 'knit_mustard'}
 
 
 def ftop(o):
@@ -632,7 +641,7 @@ def item_root(i, name, z=0.0):
 
 
 # double bed 2/2 (item 48): light-oak frame, upholstered headboard with oak shelf, soft bedding
-B, it = item_root(48, 'bed')
+B, it = item_root(BED, 'bed')
 w, d, hb = it['w'], it['d'], it.get('headboard', 0.12); z0 = -d / 2 + hb
 bx(B, M['loak'], -w / 2, 0.08, z0, w / 2, 0.30, d / 2, bev=0.01)
 for (x, z) in [(-w / 2 + 0.06, z0 + 0.06), (w / 2 - 0.06, z0 + 0.06), (-w / 2 + 0.06, d / 2 - 0.06), (w / 2 - 0.06, d / 2 - 0.06)]:
@@ -669,7 +678,9 @@ def office_chair(i):
         bx(C, M['black'], sx * 0.25 - 0.025, 0.68, -0.16, sx * 0.25 + 0.025, 0.70, 0.10, bev=0.008)
 
 
-office_chair(51); office_chair(55)
+if VARIANT == 1:
+    office_chair(51)       # desk chair of the v1 bedroom
+office_chair(55)
 
 
 # office shelves (item 57): light-oak open shelving filled with real books (Poly Haven book set) and a few objects
@@ -800,7 +811,7 @@ r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 90
 cam = bpy.data.cameras.new('pano'); cam.type = 'PANO'; cam.panorama_type = 'EQUIRECTANGULAR'; cam.clip_start = 0.05
 co = bpy.data.objects.new('pano', cam); SC.collection.objects.link(co); SC.camera = co
 os.makedirs(os.path.join(HERE, 'pano'), exist_ok=True)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'house.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, f'house_v{VARIANT}.blend'))
 for pid, (fl, x, y, lx, ly, h) in POINTS.items():
     if WHICH != 'all' and pid not in WHICH.split(','):
         continue

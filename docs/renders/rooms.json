@@ -19,15 +19,21 @@
  },
  {
   "id": "poddasze_spalnia",
-  "name": "Спальня",
+  "name": "Спальня (вар. 1)",
   "img": "img/poddasze_spalnia.jpg",
   "v": 1796596208
  },
  {
   "id": "poddasze_dytyacha",
-  "name": "Дитяча",
+  "name": "Дитяча (вар. 1)",
   "img": "img/poddasze_dytyacha.jpg",
   "v": 1796599217
+ },
+ {
+  "id": "poddasze_spalnia_v2",
+  "name": "Спальня (вар. 2)",
+  "img": "img/poddasze_spalnia_v2.jpg",
+  "v": 1796725020
  },
  {
   "id": "poddasze_kabinet",

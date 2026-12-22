@@ -45,6 +45,29 @@
   #areas.hide h2::after { transform: rotate(-90deg); }
   #areas.hide .body { display: none; }
   #areas .body { margin-top: 6px; }
+  #tilesP { position: fixed; z-index: 6; left: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 64px); bottom: 80px; width: 380px;
+    background: rgba(255,255,255,.96); border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.18); display: flex; flex-direction: column; font-size: 13px; }
+  #tilesP.hide { display: none; }
+  #tilesP .hd { padding: 8px 10px 6px; border-bottom: 1px solid #e3e6ea; }
+  #tilesP .hd b { font-size: 14px; } #tilesP .x { float: right; padding: 2px 8px; min-height: 0; }
+  #tilesP .zones { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  #tilesP .zones button { background: #e6e9ed; padding: 5px 8px; font-size: 12px; min-height: 0; }
+  #tilesP .zones button.on { background: var(--acc); color: #fff; }
+  #tilesP .cur { margin-top: 6px; color: var(--mute); font-size: 12px; }
+  #tilesP .flt { display: flex; gap: 6px; align-items: center; margin-top: 6px; font-size: 12px; flex-wrap: wrap; }
+  #tilesP .flt select { background: #e6e9ed; padding: 4px 6px; min-height: 0; font-size: 12px; }
+  #tilesP .list { overflow-y: auto; flex: 1; padding: 4px 6px; }
+  #tilesP .it { display: flex; gap: 8px; align-items: center; padding: 4px; border-radius: 6px; }
+  #tilesP .it:hover { background: #f1f3f5; } #tilesP .it.sel { background: #e3eefc; }
+  #tilesP .it img, #tilesP .it .noimg { width: 48px; height: 48px; border-radius: 4px; object-fit: cover; flex: none; background: #ddd; }
+  #tilesP .it .noimg { display: flex; align-items: center; justify-content: center; font-size: 10px; color: #777; text-align: center; }
+  #tilesP .it .tx { flex: 1; min-width: 0; line-height: 1.25; }
+  #tilesP .it .nm { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #tilesP .it .pr { font-weight: 600; } #tilesP .it .st { color: var(--mute); font-size: 11px; } #tilesP .it .warn { color: #b25c00; font-size: 11px; } #tilesP .it .bad { color: #c62828; font-size: 11px; } #tilesP .it.off { opacity: .6; }
+  #tilesP .it a { text-decoration: none; font-size: 16px; padding: 0 4px; color: var(--acc); }
+  #tilesP .it input { width: 18px; height: 18px; flex: none; }
+  #tilesP .ft { padding: 6px 10px; border-top: 1px solid #e3e6ea; color: var(--mute); font-size: 11px; line-height: 1.3; }
+  @media (max-width: 640px) { #tilesP { left: 6px; right: 6px; width: auto; bottom: 120px; } }
   @media (max-width: 800px) { #areas { left: auto; right: 10px; width: min(300px, calc(100% - 20px)); max-height: calc(100% - 190px); padding: 8px 12px; } }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 9; background: var(--bg); color: var(--mute); }
   @media (max-width: 640px) {
@@ -79,18 +102,32 @@
   </div>
   <button id="topView" class="solo">Зверху</button>
   <button id="lblBtn" class="solo on" title="Показати / сховати підписи кімнат">Підписи</button>
+  <button id="tilesBtn" class="solo" title="Підбір плитки 60×60, вінілового ламінату, фасадів і стільниці IKEA">Оздоблення</button>
   <button id="rendBtn" class="solo" title="Фотореалістичні панорами 360° по кімнатах" onclick="location.href='renders/'">Рендери 360°</button>
   <div class="grp" id="walkFloorGrp" style="display:none">
     <button data-wf="0" class="on">Партер</button>
     <button data-wf="1">Мансарда</button>
   </div>
-  <div class="grp" id="varGrp" title="Варіант планування мансарди: 1 — спальня біля вулиці, 2 — спальня й дитяча помінялись місцями">
+  <div class="grp" id="varGrp" title="Варіант планування мансарди: 1 — спальня біля вулиці, 2 — спальня й кімната підлітка помінялись місцями, 3 — як 2, але в кімнаті підлітка ліжко біля вікна">
     <button data-v="1" class="on">Варіант 1</button>
     <button data-v="2">Варіант 2</button>
+    <button data-v="3">Варіант 3</button>
   </div>
   <select id="tour" style="display:none"><option value="">Точки огляду…</option></select>
 </div>
 <div id="hint"></div>
+<div id="tilesP" class="hide">
+  <div class="hd"><button class="x" id="tilesX">✕</button><b>Плитка 60×60 до 70 zł/m² · вініл до 75 zł/m² · кухня IKEA</b>
+    <div class="zones" id="tilesZones"></div>
+    <div class="cur" id="tilesCur"></div>
+    <div class="flt">Магазин <select id="tilesStore"><option value="">усі</option><option>LM</option><option>Casto</option><option>OBI</option><option>IKEA</option></select>
+      <label><input type="checkbox" id="tilesOnline"> лише онлайн</label>
+      <label title="Сховати плитки, які не можна класти в цю зону"><input type="checkbox" id="tilesFit" checked> лише придатні</label>
+      <button class="solo" id="tilesReset" style="padding:4px 8px;min-height:0;font-size:12px">Скинути зону</button></div>
+  </div>
+  <div class="list" id="tilesList"></div>
+  <div class="ft">Вигляд приблизний: фото з сайту магазину, розкладка 60×60 з тонким швом. Ціни на дату збору (грудень 2026) — перевіряйте на сайті. Castorama: призначення, PEI, антиковзкість і наявність взяті зі сторінки товару. OBI / LM: сайти блокують автоматичну перевірку, тому призначення взяте з назви (грес = підлога + стіни), наявність LM не перевірена. Вініл: Castorama і Leroy Merlin (характеристики зі сторінки товару; OBI блокує), розмір дошки на фото оцінено за реальною шириною панелі. IKEA: фасади й стільниці з каталогу ikea.pl.</div>
+</div>
 <div id="areas" class="hide"></div>
 
 <script type="module">
@@ -155,22 +192,22 @@ function canvasTex(w, h, draw, repeatSize) {
 }
 function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 const TEX = {
-  wood: canvasTex(512, 512, (g, w, h) => {
-    const r = rnd(7), rows = 8, ph = h / rows;
+  wood: canvasTex(1024, 512, (g, w, h) => {         // average laminate plank 1285 x 192 mm: texture = 2 planks long x 8 rows (2.57 x 1.536 m), seamless
+    const r = rnd(7), rows = 8, ph = h / rows, L = w / 2;
     for (let i = 0; i < rows; i++) {
-      let x = -r() * 300;
-      while (x < w) {
-        const L = 260 + r() * 160, k = 0.88 + r() * 0.2;
-        g.fillStyle = `rgb(${172 * k | 0},${128 * k | 0},${88 * k | 0})`;
-        g.fillRect(x, i * ph, L, ph);
-        g.strokeStyle = 'rgba(70,45,25,.10)';
-        for (let j = 0; j < 6; j++) { g.beginPath(); const yy = i * ph + r() * ph; g.moveTo(x, yy); g.lineTo(x + L, yy + (r() - .5) * 6); g.stroke(); }
+      const off = Math.round((0.2 + r() * 0.6) * L);   // staggered joints, at least ~25 cm apart
+      for (let n = 0; n < 2; n++) {
+        const x = (off + n * L) % w, k = 0.88 + r() * 0.2;
+        for (const xx of [x, x - w]) {                 // wrapped copy across the texture edge
+          g.fillStyle = `rgb(${172 * k | 0},${128 * k | 0},${88 * k | 0})`; g.fillRect(xx, i * ph, L, ph);
+          const rr = rnd(1000 + i * 7 + n); g.strokeStyle = 'rgba(70,45,25,.10)';
+          for (let j = 0; j < 6; j++) { g.beginPath(); const yy = i * ph + rr() * ph; g.moveTo(xx, yy); g.lineTo(xx + L, yy + (rr() - .5) * 6); g.stroke(); }
+        }
         g.fillStyle = 'rgba(60,40,20,.35)'; g.fillRect(x, i * ph, 2, ph);
-        x += L;
       }
       g.fillStyle = 'rgba(60,40,20,.35)'; g.fillRect(0, i * ph, w, 2);
     }
-  }, [1.6, 1.6]),
+  }, [2.57, 1.536]),
   tileFloor: canvasTex(512, 512, (g, w, h) => {
     const r = rnd(3); g.fillStyle = '#9a9894'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
@@ -415,14 +452,29 @@ function buildStairs(fl, g, rise) {
   for (let i = 0; i < f.steps; i++) { k++; pbx(g, MAT.stairs, x0, f.y_from + i * d, Math.max(0, k * r - 0.32), x1, f.y_from + (i + 1) * d, k * r); }
   winder(st.end_winder);
 }
+const ZONES = [
+  { k: 'f0', floor: true, wet: false, n: 'Підлога партеру', d: 'плитка на підлозі 1-го поверху: кухня з проходом, тамбур, комора, WC (ламінат у вітальні не змінюється)' },
+  { k: 'kitW', n: 'Стіни кухні', d: 'фартух / стіни кухні' },
+  { k: 'wcW', n: 'Стіни WC', d: 'стіни туалету під сходами' },
+  { k: 'bathF', floor: true, wet: true, n: 'Підлога ванної', d: 'підлога ванної на мансарді' },
+  { k: 'bathW', n: 'Стіни ванної', d: 'стіни ванної на мансарді' },
+  { k: 'lam', cat: 'vinyl', n: 'Ламінат (весь дім)', d: 'вініловий ламінат — один на всі дерев’яні підлоги обох поверхів: вітальня з їдальнею, спальня, дитяча, кабінет, коридор' },
+  { k: 'front', cat: 'front', n: 'Фасади кухні', d: 'фасади IKEA на всі шафи кухні: острів, нижні й навісні шафи біля мийки, колона холодильника, вбудована посудомийка' },
+  { k: 'top', cat: 'top', n: 'Стільниця', d: 'стільниця IKEA: острів 200×60, барна стійка 200×36, біля мийки 134×60' },
+];
+const ZONE_MESHES = Object.fromEntries(ZONES.map(z => [z.k, []]));
+function tagZone(k, me, su, sv) { if (!k || !me) return; me.userData.tile = { def: me.material.map, col: me.material.color.getHex(), su, sv }; ZONE_MESHES[k].push(me); }
+const WOOD_ROT = Math.PI / 2;
 function buildFloors(fl, g, idx) {
   const floorG = new THREE.Group(); g.add(floorG);
   fl.rooms.forEach((room, i) => {
     for (const r of room.rects) {
       const w = r[2] - r[0], d = r[3] - r[1];
       const m = new THREE.MeshStandardMaterial({ map: texFor(room.finish === 'tile' ? TEX.tileFloor : TEX.wood, w, d), roughness: room.finish === 'tile' ? 0.35 : 0.6 });
+      if (room.finish !== 'tile') m.map.rotation = WOOD_ROT;      // planks turned 90° (run along the plan's y axis)
       const me = pbx(floorG, m, r[0], r[1], 0, r[2], r[3], 0.01 + 0.002 * i); me.name = `floor_${room.id}_${room.finish || 'wood'}`;
       me.castShadow = false; me.userData.floorIdx = idx; floorMeshes.push(me);
+      tagZone(room.finish !== 'tile' ? 'lam' : idx === 0 ? 'f0' : room.id === '2/3' ? 'bathF' : null, me, w, d);
     }
   });
   const sl = fl.floor_slab;
@@ -446,7 +498,7 @@ function buildCeilings(fl, g) {
 function buildLabels(fl, g) {
   for (const room of fl.rooms) {
     const el = document.createElement('div'); el.className = 'lbl';
-    const setText = v => { el.innerHTML = `<b>${room.id} ${(v === 2 && room.ua2) || room.ua}</b><span>${room.area.toFixed(2)} m²</span>`; };
+    const setText = v => { el.innerHTML = `<b>${room.id} ${(v >= 2 && room.ua2) || room.ua}</b><span>${room.area.toFixed(2)} m²</span>`; };
     setText(1); if (room.ua2) VARIANT_LABELS.push(setText);
     const o = new CSS2DObject(el); o.position.set(room.label[0], 0.3, room.label[1]); g.add(o);
   }
@@ -454,15 +506,16 @@ function buildLabels(fl, g) {
 
 // ------------------------------------------------------------------ furniture (local: x = width, z = depth, front = +z)
 const F = {};
-F.sofa = (g, w, d) => {
+F.sofa = (g, w, d, it = {}) => {   // it.arm_t = armrest thickness (thin arms on a sofa bed)
+  const at = it.arm_t ?? 0.18;
   bx(g, MAT.dark, -w / 2 + 0.05, 0, -d / 2 + 0.05, w / 2 - 0.05, 0.1, d / 2 - 0.05);
   bx(g, MAT.fabric, -w / 2, 0.1, -d / 2, w / 2, 0.42, d / 2);
   bx(g, MAT.fabric, -w / 2, 0.1, -d / 2, w / 2, 0.82, -d / 2 + 0.22);
-  bx(g, MAT.fabric, -w / 2, 0.1, -d / 2, -w / 2 + 0.18, 0.62, d / 2);
-  bx(g, MAT.fabric, w / 2 - 0.18, 0.1, -d / 2, w / 2, 0.62, d / 2);
-  const n = Math.max(2, Math.round((w - 0.36) / 0.7)), cw = (w - 0.36) / n;
+  bx(g, MAT.fabric, -w / 2, 0.1, -d / 2, -w / 2 + at, 0.62, d / 2);
+  bx(g, MAT.fabric, w / 2 - at, 0.1, -d / 2, w / 2, 0.62, d / 2);
+  const n = Math.max(2, Math.round((w - 2 * at) / 0.7)), cw = (w - 2 * at) / n;
   for (let i = 0; i < n; i++) {
-    const x = -w / 2 + 0.18 + i * cw;
+    const x = -w / 2 + at + i * cw;
     bx(g, MAT.fabric2, x + 0.01, 0.42, -d / 2 + 0.22, x + cw - 0.01, 0.52, d / 2 - 0.02);
     bx(g, MAT.cushion, x + 0.05, 0.52, -d / 2 + 0.2, x + cw - 0.05, 0.78, -d / 2 + 0.34);
   }
@@ -520,13 +573,15 @@ F.kitchen_base = (g, w, d, it) => {
   bx(g, MAT.dark, -w / 2, 0, -d / 2, w / 2, 0.1, d / 2 - 0.06);
   if (it.sink === undefined) {
     bx(g, MAT.white, -w / 2, 0.1, -d / 2, w / 2, 0.86, d / 2 - 0.02);
-    bx(g, MAT.stone, -w / 2, 0.86, -d / 2, w / 2, 0.9, d / 2);
+    tagZone('top', bx(g, MAT.stone.clone(), -w / 2, 0.86, -d / 2, w / 2, 0.9, d / 2), w, d);
   } else {                               // undermount sink: worktop and carcass cut around a recessed steel bowl
     const sw = (it.sink_w || 0.52) / 2, s0 = it.sink - sw, s1 = it.sink + sw, z0 = -0.17, z1 = 0.19, bot = 0.7;
     const around = (m, y0, y1, zf) => { bx(g, m, -w / 2, y0, -d / 2, s0, y1, zf); bx(g, m, s1, y0, -d / 2, w / 2, y1, zf);
       bx(g, m, s0, y0, -d / 2, s1, y1, z0); bx(g, m, s0, y0, z1, s1, y1, zf); };
     bx(g, MAT.white, -w / 2, 0.1, -d / 2, w / 2, bot, d / 2 - 0.02);
-    around(MAT.white, bot, 0.86, d / 2 - 0.02); around(MAT.stone, 0.86, 0.9, d / 2);
+    around(MAT.white, bot, 0.86, d / 2 - 0.02);
+    for (const [a0, b0, a1, b1] of [[-w / 2, -d / 2, s0, d / 2], [s1, -d / 2, w / 2, d / 2], [s0, -d / 2, s1, z0], [s0, z1, s1, d / 2]])   // worktop around the bowl
+      tagZone('top', bx(g, MAT.stone.clone(), a0, 0.86, b0, a1, 0.9, b1), a1 - a0, b1 - b0);
     const st = std(0xa9adb2, { metalness: 0.6, roughness: 0.35 });
     bx(g, st, s0, bot, z0, s1, bot + 0.01, z1);                                     // bowl bottom
     bx(g, st, s0, bot, z0, s0 + 0.01, 0.9, z1); bx(g, st, s1 - 0.01, bot, z0, s1, 0.9, z1);
@@ -540,6 +595,7 @@ F.kitchen_base = (g, w, d, it) => {
   let x = -w / 2 + fl_;
   mods.forEach((cw, i) => {
     if (i) bx(g, MAT.dark, x - 0.002, 0.12, d / 2 - 0.02, x + 0.002, 0.84, d / 2 - 0.015, false);
+    tagZone('front', bx(g, MAT.white.clone(), x + 0.003, 0.12, d / 2 - 0.02, x + cw - 0.003, 0.84, d / 2 - 0.016, false), cw, 0.72);   // door front
     bx(g, MAT.steel, x + cw / 2 - 0.12, 0.78, d / 2 - 0.015, x + cw / 2 + 0.12, 0.795, d / 2 + 0.01, false);
     x += cw;
   });
@@ -553,7 +609,7 @@ F.kitchen_base = (g, w, d, it) => {
     for (const [x, z, r] of [[-0.14, -0.1, 0.09], [0.14, -0.1, 0.07], [-0.14, 0.12, 0.07], [0.14, 0.12, 0.09]]) ringAt(it.hob + x, z, r); }
   if (it.oven !== undefined) { bx(g, MAT.black, it.oven - 0.29, 0.2, d / 2 - 0.02, it.oven + 0.29, 0.76, d / 2 + 0.005);
     bx(g, MAT.steel, it.oven - 0.25, 0.7, d / 2, it.oven + 0.25, 0.715, d / 2 + 0.03); }
-  if (it.dishwasher !== undefined) bx(g, std(0xe9e9e7), it.dishwasher - 0.29, 0.12, d / 2 - 0.02, it.dishwasher + 0.29, 0.84, d / 2 + 0.002);
+  if (it.dishwasher !== undefined) tagZone('front', bx(g, std(0xe9e9e7), it.dishwasher - 0.29, 0.12, d / 2 - 0.02, it.dishwasher + 0.29, 0.84, d / 2 + 0.002), 0, 0);   // integrated: same front (area counted in its module)
   if (it.sink !== undefined) {
     cyl(g, MAT.steel, 0.02, 0.32, it.sink, 0.9, -0.24); bx(g, MAT.steel, it.sink - 0.015, 1.18, -0.24, it.sink + 0.015, 1.21, -0.06);
   }
@@ -562,9 +618,19 @@ F.kitchen_wall = (g, w, d, it) => {
   bx(g, MAT.white, -w / 2, 1.45, -d / 2, w / 2, 2.15, d / 2);
   const fl_ = it.filler || 0, n = Math.max(1, Math.round((w - fl_) / 0.6)), cw = (w - fl_) / n;   // 60 cm doors
   for (let i = fl_ ? 0 : 1; i < n; i++) bx(g, MAT.dark, -w / 2 + fl_ + i * cw - 0.002, 1.47, d / 2, -w / 2 + fl_ + i * cw + 0.002, 2.13, d / 2 + 0.003, false);
+  for (let i = 0; i < n; i++) { const x0 = -w / 2 + fl_ + i * cw;
+    if (i === it.microwave) {        // built-in wall-cabinet microwave (60 x 38 cm) at the bottom of this door slot, short door above
+      bx(g, MAT.black, x0 + 0.003, 1.47, d / 2 - 0.01, x0 + cw - 0.003, 1.85, d / 2 + 0.004, false);
+      bx(g, std(0x15171a, { roughness: 0.08 }), x0 + 0.03, 1.5, d / 2 + 0.004, x0 + cw - 0.15, 1.82, d / 2 + 0.006, false);
+      bx(g, MAT.steel, x0 + cw - 0.12, 1.52, d / 2 + 0.004, x0 + cw - 0.03, 1.8, d / 2 + 0.006, false);
+      tagZone('front', bx(g, MAT.white.clone(), x0 + 0.003, 1.853, d / 2, x0 + cw - 0.003, 2.13, d / 2 + 0.002, false), cw, 0.28); continue;
+    }
+    tagZone('front', bx(g, MAT.white.clone(), x0 + 0.003, 1.47, d / 2, x0 + cw - 0.003, 2.13, d / 2 + 0.002, false), cw, 0.66); }
   bx(g, MAT.lamp, -w / 2 + 0.05, 1.44, -d / 2 + 0.05, w / 2 - 0.05, 1.45, -d / 2 + 0.1, false);
 };
-F.fridge = (g, w, d, it) => { bx(g, MAT.white, -w / 2, 0, -d / 2, w / 2, it.h || 2.0, d / 2); bx(g, MAT.dark, -w / 2 + 0.01, 1.3, d / 2, w / 2 - 0.01, 1.305, d / 2 + 0.003, false);
+F.fridge = (g, w, d, it) => { bx(g, MAT.white, -w / 2, 0, -d / 2, w / 2, it.h || 2.0, d / 2);
+  for (const [y0, y1] of [[0.02, 1.297], [1.308, (it.h || 2.0) - 0.01]]) tagZone('front', bx(g, MAT.white.clone(), -w / 2 + 0.003, y0, d / 2, w / 2 - 0.003, y1, d / 2 + 0.002, false), w, y1 - y0);
+  bx(g, MAT.dark, -w / 2 + 0.01, 1.3, d / 2, w / 2 - 0.01, 1.305, d / 2 + 0.003, false);
   bx(g, MAT.steel, w / 2 - 0.08, 0.9, d / 2, w / 2 - 0.06, 1.25, d / 2 + 0.03); bx(g, MAT.steel, w / 2 - 0.08, 1.35, d / 2, w / 2 - 0.06, 1.6, d / 2 + 0.03); };
 F.hood = (g, w, d, it, fl) => {
   if (it.round) {                       // big round black pipe hood from the ceiling
@@ -669,7 +735,8 @@ F.toilet = (g, w, d, it) => {                          // wall-hung WC on a conc
   const fw = it.frame ?? w;                             // installation (frame) width; w = bowl width
   const fm = it.tiled ? new THREE.MeshStandardMaterial({ map: texFor(TEX.tileWall, fw, 1.2), roughness: 0.2 }) : MAT.white;   // console in the wall tiles
   const fo = it.frame_off || 0;                         // frame centre offset from the bowl along local x
-  bx(g, fm, fo - fw / 2, 0, -d / 2, fo + fw / 2, 1.2, -d / 2 + 0.2);
+  const cm = bx(g, fm, fo - fw / 2, 0, -d / 2, fo + fw / 2, 1.2, -d / 2 + 0.2);
+  if (it.tiled) tagZone({ '1/5': 'wcW', '2/3': 'bathW' }[it.room], cm, fw, 1.2);   // console follows the wall tile picker
   bx(g, MAT.steel, -0.12, 0.95, -d / 2 + 0.2, 0.12, 1.1, -d / 2 + 0.21, false);   // flush plate
   const bowl = mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.2, 28), MAT.ceramic);
   bowl.scale.set(1, 1, 1.45); bowl.position.set(0, 0.29, -d / 2 + 0.2 + 0.27); g.add(bowl);
@@ -717,7 +784,7 @@ F.dresser = (g, w, d, it) => {        // chest of drawers; long ones are split i
   for (let m = 0; m < n; m++) { const cx = -w / 2 + (m + 0.5) * mw;
     for (let i = 0; i < 3; i++) bx(g, MAT.steel, cx - 0.12, 0.05 + (i + 0.6) * (h - 0.05) / 3, d / 2, cx + 0.12, 0.05 + (i + 0.6) * (h - 0.05) / 3 + 0.015, d / 2 + 0.02, false); }
 };
-F.bar_top = (g, w, d) => { bx(g, MAT.stone, -w / 2, 0.86, -d / 2, w / 2, 0.9, d / 2); };
+F.bar_top = (g, w, d) => { tagZone('top', bx(g, MAT.stone.clone(), -w / 2, 0.86, -d / 2, w / 2, 0.9, d / 2), w, d); };
 F.bar_stool = (g) => {                 // bar chair with a backrest: 4 black legs, footrest, upholstered seat; back on -z (away from the bar)
   const legs = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
   for (const [x, z] of legs) tube(g, MAT.pipe, [x * 0.2, 0, z * 0.2], [x * 0.17, 0.64, z * 0.17], 0.012);
@@ -741,15 +808,16 @@ F.shower = (g, w, d, it) => {      // walk-in shower; back (-z) = wall; front (+
   if (it.envelope) {                     // tiled tray raised H0, tiles cut "envelope"-style: four slopes from the corners down to a centre drain
     const tm = new THREE.MeshStandardMaterial({ map: TEX.tileFloor, roughness: 0.35 }), yc = H0 - 0.012;
     const sideM = new THREE.MeshStandardMaterial({ map: texFor(TEX.tileWall, 1, 1), roughness: 0.25 });
-    bx(g, sideM, -w / 2, 0, -d / 2, w / 2, yc - 0.002, d / 2);                                  // tray body below the slopes
+    const zf = it.room === '2/3' ? 'bathF' : it.f === 'Parter' ? 'f0' : null;                    // envelope follows the floor tile picker
+    tagZone(zf, bx(g, sideM, -w / 2, 0, -d / 2, w / 2, yc - 0.002, d / 2), 1, 1);                // tray body below the slopes
     for (const [x0, z0, x1, z1] of [[-w / 2, -d / 2, w / 2, -d / 2 + 0.004], [-w / 2, d / 2 - 0.004, w / 2, d / 2], [-w / 2, -d / 2, -w / 2 + 0.004, d / 2], [w / 2 - 0.004, -d / 2, w / 2, d / 2]])
-      bx(g, sideM, x0, 0, z0, x1, H0 - 0.001, z1);                                              // tiled 5 cm rim
+      tagZone(zf, bx(g, sideM, x0, 0, z0, x1, H0 - 0.001, z1), 1, 1);                          // tiled 5 cm rim
     const C = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]], pos = [], uv = [];
     for (let i = 0; i < 4; i++) { const a = C[i], b = C[(i + 1) % 4];
       for (const [x, y, z] of [[a[0], H0, a[1]], [0, yc, 0], [b[0], H0, b[1]]]) { pos.push(x, y, z); uv.push(x / 0.6, -z / 0.6); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
-    const top = mesh(geo, tm); top.material.side = THREE.DoubleSide; g.add(top);
+    const top = mesh(geo, tm); top.material.side = THREE.DoubleSide; g.add(top); tagZone(zf, top, 0.6, 0.6);   // uv already in 0.6 m units
     for (const [x, z] of C) tube(g, MAT.dark, [x * 0.995, H0 + 0.001, z * 0.99], [0, yc + 0.001, 0], 0.0025);   // diagonal cut lines
     bx(g, MAT.steel, -0.06, yc - 0.002, -0.06, 0.06, yc + 0.003, 0.06, false);                               // point drain
   } else {
@@ -886,8 +954,9 @@ F.cat_feeder = (g) => {               // automatic feeder: food hopper on top, b
   tube(g, MAT.black, [0, 0.01, -0.14], [0, 0.01, -0.2], 0.004);
 };
 F.socket = (g) => {                    // wall socket (back = -z on the wall), centre at it.z or 0.3 m
-  bx(g, MAT.white, -0.04, 0.26, 0, 0.04, 0.34, 0.015);
-  cyl(g, std(0xdddddd), 0.022, 0.004, 0, 0.3, 0.015, 20);
+  const red = std(0xe02020, { roughness: 0.4, emissive: 0x500000 });   // sockets marked red so they are easy to find
+  bx(g, red, -0.04, 0.26, 0, 0.04, 0.34, 0.015);
+  cyl(g, std(0xff5a5a, { roughness: 0.4 }), 0.022, 0.004, 0, 0.3, 0.015, 20);
   for (const x of [-0.009, 0.009]) { const p = mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.006, 8), MAT.black, false); p.rotation.x = Math.PI / 2; p.position.set(x, 0.3, 0.017); g.add(p); }
 };
 F.bath_cabinet = (g, w, d, it) => {   // tall bathroom cabinet; long runs are split into ~40 cm door columns (upper + lower doors)
@@ -995,11 +1064,12 @@ const DECOR = {
   shoes: (g) => { [[-0.2, 0x2b2d30], [0.12, 0xd9d4ca]].forEach(([x, c]) => { for (const dx of [-0.05, 0.05]) { bx(g, std(c), x + dx - 0.04, 0, -0.13, x + dx + 0.04, 0.05, 0.13); bx(g, std(c), x + dx - 0.04, 0.05, -0.13, x + dx + 0.04, 0.1, -0.03); } }); },
   candle: (g) => { cyl(g, std(0xf6f1e7), 0.04, 0.09, 0, 0, 0, 16); cyl(g, MAT.lamp, 0.006, 0.02, 0, 0.09, 0, 6); },
   remote: (g) => { bx(g, MAT.black, -0.025, 0, -0.08, 0.025, 0.015, 0.08); },
-  tv: (g, it) => {   // flat TV on a centre pedestal; it.w x it.h screen (75" ~ 1.68 x 0.97)
-    const w = it.w || 1.68, h = it.h || 0.97;
-    bx(g, MAT.dark, -0.2, 0, 0.06, 0.2, 0.012, 0.3); bx(g, MAT.dark, -0.04, 0.012, 0.1, 0.04, 0.12, 0.13);
-    bx(g, MAT.black, -w / 2, 0.1, 0.07, w / 2, 0.1 + h, 0.1);
-    bx(g, std(0x161a20, { roughness: 0.25 }), -w / 2 + 0.008, 0.108, 0.1, w / 2 - 0.008, 0.1 + h - 0.008, 0.101, false);
+  tv: (g, it) => {   // flat TV on a centre pedestal (it.wall: on a wall bracket, bottom edge at it.z); it.w x it.h screen (75" ~ 1.68 x 0.97)
+    const w = it.w || 1.68, h = it.h || 0.97, y0 = it.wall ? 0 : 0.1, z0 = it.wall ? 0.03 : 0.07;
+    if (!it.wall) { bx(g, MAT.dark, -0.2, 0, 0.06, 0.2, 0.012, 0.3); bx(g, MAT.dark, -0.04, 0.012, 0.1, 0.04, 0.12, 0.13); }
+    else bx(g, MAT.dark, -0.15, h / 2 - 0.1, 0, 0.15, h / 2 + 0.1, z0);
+    bx(g, MAT.black, -w / 2, y0, z0, w / 2, y0 + h, z0 + 0.03);
+    bx(g, std(0x161a20, { roughness: 0.25 }), -w / 2 + 0.008, y0 + 0.008, z0 + 0.03, w / 2 - 0.008, y0 + h - 0.008, z0 + 0.031, false);
   },
   console: (g) => {  // game console / set-top box lying flat + controller
     bx(g, MAT.white, -0.2, 0, -0.13, 0.2, 0.1, 0.13); bx(g, MAT.black, -0.2, 0.045, -0.13, 0.2, 0.055, 0.131);
@@ -1008,6 +1078,43 @@ const DECOR = {
   soundbar: (g) => { bx(g, MAT.black, -0.45, 0, -0.04, 0.45, 0.07, 0.05); },
   bottles: (g) => { [[0, 0x3d85c6, 0.2], [0.07, 0xffffff, 0.17], [0.14, 0xe6a23c, 0.15]].forEach(([x, c, h]) => cyl(g, std(c, { roughness: 0.3 }), 0.03, h, x, 0, 0, 12)); },
   pet_bowls: (g) => { for (const x of [-0.09, 0.09]) cyl(g, MAT.steel, 0.07, 0.05, x, 0, 0, 20, 0.08); },
+  // ---- electronics (front = +z; wall-mounted kinds have their back on the wall at z = 0)
+  microwave: (g) => { bx(g, MAT.dark, -0.23, 0, -0.18, 0.23, 0.27, 0.18); bx(g, std(0x15171a, { roughness: 0.1 }), -0.21, 0.03, 0.18, 0.09, 0.24, 0.182, false);
+    bx(g, MAT.steel, 0.11, 0.05, 0.18, 0.21, 0.22, 0.183, false); },
+  wall_shelves: (g, it) => {   // open shelves fixed to the wall (back on the wall at z=0); it.w = length, it.n = shelves, it.gap = spacing
+    const w = it.w || 1.6, n = it.n || 3, gap = it.gap || 0.35, d = 0.22, r = rnd(Math.round(w * 100) + n);
+    for (let i = 0; i < n; i++) { const y = i * gap; bx(g, MAT.oak, -w / 2, y, 0, w / 2, y + 0.025, d);
+      for (let x = -w / 2 + 0.05; x < w / 2 - 0.12; ) { if (r() < 0.18) { x += 0.12 + r() * 0.15; continue; }
+        const bw = 0.025 + r() * 0.03, hh = 0.17 + r() * 0.1; bx(g, std(new THREE.Color().setHSL(r(), 0.35, 0.55)), x, y + 0.025, 0.02, x + bw, y + 0.025 + hh, d - 0.03); x += bw + 0.004; } } },
+  router: (g) => { bx(g, MAT.white, -0.2, 0, 0, 0.2, 0.02, 0.2);                                 // small wall shelf
+    bx(g, MAT.black, -0.17, 0.02, 0.03, 0.06, 0.06, 0.18); for (const x of [-0.14, -0.05, 0.03]) cyl(g, MAT.black, 0.006, 0.15, x, 0.06, 0.04, 8);
+    bx(g, MAT.white, 0.09, 0.02, 0.05, 0.18, 0.05, 0.15); cyl(g, MAT.lamp, 0.004, 0.004, 0.0, 0.04, 0.181, 8); },   // router + fibre ONT
+  mesh: (g) => { cyl(g, MAT.white, 0.055, 0.1, 0, 0, 0, 24); cyl(g, MAT.lamp, 0.01, 0.003, 0, 0.1, 0.03, 8); },
+  plug_mesh: (g) => { bx(g, MAT.white, -0.04, -0.05, 0, 0.04, 0.05, 0.06); cyl(g, MAT.lamp, 0.006, 0.003, 0, 0.03, 0.06, 8).rotation.x = Math.PI / 2; },
+  intercom: (g) => { bx(g, MAT.white, -0.09, 0, 0, 0.09, 0.15, 0.02); bx(g, std(0x1b2a3a, { roughness: 0.1 }), -0.075, 0.035, 0.02, 0.075, 0.135, 0.021, false); },
+  smoke: (g) => { cyl(g, MAT.white, 0.06, 0.035, 0, 0, 0, 24); cyl(g, MAT.lamp, 0.005, 0.002, 0.03, -0.002, 0, 8); },   // hangs below the ceiling: z = ceiling - 0.035
+  co_alarm: (g) => { bx(g, MAT.white, -0.05, 0, 0, 0.05, 0.12, 0.035); cyl(g, std(0x3a7d44), 0.006, 0.003, 0, 0.1, 0.036, 8).rotation.x = Math.PI / 2; },
+  purifier: (g) => { cyl(g, std(0xe8e8e6, { roughness: 0.5 }), 0.13, 0.55, 0, 0, 0, 32); cyl(g, MAT.dark, 0.11, 0.02, 0, 0.55, 0, 32); },
+  humidifier: (g) => { cyl(g, std(0xf2f2f0, { roughness: 0.4 }), 0.1, 0.28, 0, 0, 0, 28, 0.08); cyl(g, MAT.dark, 0.02, 0.02, 0, 0.28, 0, 12); },
+  stick_vac: (g) => { bx(g, MAT.white, -0.06, 0.9, 0, 0.06, 1.05, 0.05);                         // wall dock
+    tube(g, std(0x6b4fa0, { roughness: 0.4 }), [0, 0.06, 0.09], [0, 1.15, 0.06], 0.018);
+    bx(g, MAT.dark, -0.12, 0, 0.03, 0.12, 0.06, 0.17); bx(g, std(0x6b4fa0), -0.05, 0.75, 0.06, 0.05, 0.95, 0.16); },
+  iron: (g) => { bx(g, MAT.white, -0.06, 0, -0.12, 0.06, 0.05, 0.12); bx(g, std(0x3d85c6), -0.015, 0.05, -0.08, 0.015, 0.11, 0.06); },
+  hairdryer: (g) => { bx(g, MAT.white, -0.05, 0, 0, 0.05, 0.12, 0.04);                          // wall holder with the dryer in it
+    cyl(g, MAT.black, 0.035, 0.18, 0, -0.08, 0.075, 16); tube(g, MAT.black, [0, 0.1, 0.075], [0, 0.1, 0.2], 0.04); },
+  monitor: (g, it) => { const w = it.w || 0.62, h = it.h || 0.37;                                  // screen on a stand, it.w x it.h
+    bx(g, MAT.dark, -0.12, 0, -0.1, 0.12, 0.01, 0.08); bx(g, MAT.dark, -0.025, 0.01, -0.07, 0.025, 0.12, -0.04);
+    bx(g, MAT.black, -w / 2, 0.1, -0.04, w / 2, 0.1 + h, -0.02); bx(g, std(0x1b2a3a, { roughness: 0.1 }), -w / 2 + 0.01, 0.11, -0.02, w / 2 - 0.01, 0.09 + h, -0.019, false); },
+  keyboard: (g) => { bx(g, MAT.dark, -0.22, 0, -0.07, 0.22, 0.02, 0.07); bx(g, MAT.dark, 0.28, 0, -0.03, 0.34, 0.03, 0.06); },
+  printer: (g) => { bx(g, std(0xe6e6e4, { roughness: 0.5 }), -0.19, 0, -0.15, 0.19, 0.2, 0.15); bx(g, MAT.dark, -0.17, 0.2, -0.13, 0.17, 0.21, 0.05);
+    bx(g, MAT.dark, -0.14, 0.05, 0.15, 0.14, 0.07, 0.22); },
+  nas: (g) => { bx(g, MAT.black, -0.1, 0, -0.12, 0.1, 0.22, 0.12); for (const x of [-0.05, 0, 0.05]) cyl(g, MAT.lamp, 0.004, 0.002, x, 0.18, 0.121, 8).rotation.x = Math.PI / 2; },
+  alarm_clock: (g) => { bx(g, MAT.dark, -0.08, 0, -0.04, 0.08, 0.08, 0.04); bx(g, std(0xff7043, { emissive: 0x802010 }), -0.06, 0.02, 0.04, 0.06, 0.06, 0.041, false);
+    bx(g, MAT.white, 0.12, 0, -0.05, 0.2, 0.008, 0.05); bx(g, MAT.black, 0.125, 0.008, -0.07, 0.195, 0.016, 0.07); },   // + wireless charger with a phone
+  baby_cam: (g) => {   // wall bracket (back on the wall at z = 0), camera head looking down into the room
+    bx(g, MAT.white, -0.03, -0.04, 0, 0.03, 0.04, 0.015); tube(g, MAT.white, [0, 0, 0.015], [0, -0.02, 0.09], 0.008);
+    const h = mesh(new THREE.SphereGeometry(0.045, 16, 12), MAT.white); h.position.set(0, -0.04, 0.12); g.add(h);
+    const l = cyl(g, MAT.black, 0.018, 0.01, 0, -0.06, 0.16, 12); l.rotation.x = Math.PI / 2 + 0.5; },
 };
 F.robot_dock = (g, w, d) => {           // robot vacuum on its self-emptying dock; back (-z) on the wall
   const z0 = -d / 2, wm = std(0xf2f2f0, { roughness: 0.4 });
@@ -1027,7 +1134,8 @@ function buildFurniture(fl, g, idx, wallG) {   // wall tiles go with the walls (
     if (it.t === 'tiles') {
       const len = Math.max(it.x1 - it.x0, it.y1 - it.y0), hh = it.z1 - it.z0;
       const m = new THREE.MeshStandardMaterial({ map: texFor(TEX.tileWall, len, hh), roughness: 0.2 });
-      pbx(wallG || g, m, it.x0, it.y0, it.z0, it.x1, it.y1, it.z1).castShadow = false; continue;
+      const tm = pbx(wallG || g, m, it.x0, it.y0, it.z0, it.x1, it.y1, it.z1); tm.castShadow = false;
+      tagZone({ '1/3': 'kitW', '1/5': 'wcW', '2/3': 'bathW' }[it.room], tm, len, hh); continue;
     }
     const fn = F[it.t]; if (!fn) { console.warn('unknown furniture', it.t); continue; }
     const grp = new THREE.Group(); grp.name = `F${FURN.items.indexOf(it)}_${it.t}${it.kind ? '_' + it.kind : ''}`;   // node name = furniture.json index (used by the Blender renders)
@@ -1195,7 +1303,7 @@ function updateWalk(dt) {
 
 // ------------------------------------------------------------------ finish areas panel
 const fmt = v => v.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const roomName = r => (state.variant === 2 && r.ua2) || r.ua;
+const roomName = r => (state.variant >= 2 && r.ua2) || r.ua;
 function areasHTML(f) {
   const row = (t, v, cls = '') => `<tr class="${cls}"><td>${t}</td><td class="n">${fmt(v)} м²</td></tr>`;
   const R = f.rooms, tileR = R.filter(r => r.finish === 'tile' && r.floor), woodR = R.filter(r => r.finish !== 'tile' && r.floor);
@@ -1233,7 +1341,7 @@ document.getElementById('topView').onclick = () => orbitHome(true);
 document.getElementById('lblBtn').onclick = () => { state.labels = !state.labels; document.getElementById('lblBtn').classList.toggle('on', state.labels); applyView(); };
 function setVariant(v) {
   state.variant = v;
-  VARIANT_OBJS.forEach(o => (o.visible = o.userData.variant === v));
+  VARIANT_OBJS.forEach(o => (o.visible = [].concat(o.userData.variant).includes(v)));   // variant may be a number or a list ([2,3] = shared by options 2 and 3)
   VARIANT_LABELS.forEach(f => f(v));
   renderAreas();
   document.querySelectorAll('#varGrp button').forEach(b => b.classList.toggle('on', +b.dataset.v === v));
@@ -1251,6 +1359,156 @@ addEventListener('resize', () => {
 
 // ------------------------------------------------------------------ start
 build();
+
+// ------------------------------------------------------------------ tile picker (60×60 tiles from LM / Castorama / OBI, docs/tiles/)
+const TILE = { list: [], vlist: [], flist: [], tlist: [], zone: 'f0', sel: JSON.parse(localStorage.getItem('tileSel') || '{}'), cache: {} };
+const tileEl = id => document.getElementById(id);
+const zoneArea = k => {   // real finish areas from areas.py (the model meshes overlap under walls)
+  const [P, M] = AREAS, room = (f, id) => f.rooms.find(r => r.id === id) || {};
+  if (k === 'front' || k === 'top') return ZONE_MESHES[k].reduce((a, m) => a + m.userData.tile.su * m.userData.tile.sv, 0);
+  return { lam: P.floor_wood + M.floor_wood, f0: P.floor_tile, kitW: room(P, '1/3').tile_w, wcW: room(P, '1/5').tile_w, bathF: room(M, '2/3').floor, bathW: room(M, '2/3').tile_w }[k] || 0;
+};
+const zoneOf = k => ZONES.find(z => z.k === k);
+const catOf = k => zoneOf(k).cat || 'tile';
+const listFor = k => ({ vinyl: TILE.vlist, front: TILE.flist, top: TILE.tlist })[catOf(k)] || TILE.list;
+const TEXDIR = { tile: 'img', vinyl: 'vinyl', front: 'ikea', top: 'ikea' };
+function tileTex(id, cat) {
+  if (TILE.cache[id]) return TILE.cache[id];
+  return TILE.cache[id] = new Promise((ok, bad) => {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 512;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0, 512, 512);
+      if (cat === 'tile') { g.strokeStyle = 'rgba(120,118,112,.85)'; g.lineWidth = 3; g.strokeRect(0, 0, 512, 512); }   // thin grout joint (tiles only)
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = renderer.capabilities.getMaxAnisotropy(); ok(t);
+    };
+    im.onerror = bad; im.src = `tiles/${TEXDIR[cat]}/${id}.jpg`;
+  });
+}
+async function applyTile(k) {
+  const id = TILE.sel[k];
+  const cat = catOf(k), item = id && listFor(k).find(t => t.id === id), sz = cat === 'vinyl' && item ? item.size : 0.6;
+  const base = id ? await tileTex(id, cat).catch(() => null) : null;
+  if (TILE.sel[k] !== id) return;                      // changed meanwhile
+  for (const m of ZONE_MESHES[k]) {
+    const u = m.userData.tile;
+    if (base) { const t = base.clone(); t.needsUpdate = true;
+      if (cat === 'front') t.repeat.set(1, 1);                        // one door photo per door
+      else if (cat === 'top') t.repeat.set(u.su / 0.6, u.sv / 0.3);   // worktop patch ≈ 60×30 cm
+      else t.repeat.set(u.su / sz, u.sv / sz);
+      if (cat === 'vinyl') t.rotation = WOOD_ROT; m.material.map = t;
+      if (cat === 'front' || cat === 'top') m.material.color.set(0xffffff); }   // grey stone / off-white tint would darken the photo
+    else { m.material.map = u.def; m.material.color.setHex(u.col); }
+    m.material.needsUpdate = true;
+  }
+}
+// floor tiles may go on walls, wall-only tiles never on floors
+const SURF = { FW: 'підлога + стіни', F: 'для підлоги', W: 'лише для стін', '?': 'призначення невідоме' };
+function vinylCheck(t) {          // one vinyl floor for the whole house (living rooms, bedrooms, hall, on the slab)
+  const err = [], warn = [];
+  if (!t.tex) err.push('немає придатного фото для 3D');
+  if (t.cls < 23) err.push(t.cls ? `клас ${t.cls} — лише легкий домашній ужиток, для вітальні й коридору замало` : 'клас використання не вказано');
+  if (t.kind === 'stick') warn.push('самоклеюча — потрібна ідеально рівна основа, не «плаває» на підкладці');
+  if (!t.wat) warn.push('не водостійка');
+  if (t.heat === '0') warn.push('не для теплої підлоги');
+  else if (t.heat === '?') warn.push('сумісність з теплою підлогою не вказана');
+  if (t.kind === 'click' && t.T < 4) warn.push(`тонка (${t.T} мм) — гірше ховає нерівності`);
+  if (t.look !== 'wood') warn.push('вигляд каменю / плитки, не дерева');
+  if (t.seller) warn.push(`продавець маркетплейсу (${t.seller}), не сам LM`);
+  return { ok: !err.length, err, warn };
+}
+// worktop: island 200×60 + bar 200×36 + sink run 134×60. Standard pieces are 63.5 deep; custom («na wymiar») priced per 100 cm length
+function topPlan(t) {
+  const lo = v => parseFloat(v.size), hi = v => parseFloat(v.size.split('-')[1]);
+  const std = n => t.v.filter(v => !v.custom && lo(v) >= n).sort((a, b) => a.p - b.p)[0];
+  const cus = dep => t.v.find(v => v.custom && v.size.includes('-') && lo(v) <= dep && hi(v) >= dep);
+  const a = std(200), b = std(134);
+  if (a && b) return { cost: 2 * a.p + b.p, txt: `2 × ${a.size} (острів, барна) + ${b.size} (мийка)` };
+  const c = cus(96), m = cus(60);
+  if (c && m) return { cost: Math.round(2 * c.p + 1.34 * m.p), txt: 'на замовлення: острів + барна одним шматком 200×96 і 134×60 біля мийки', custom: true };
+  return null;
+}
+function ikeaCheck(t, cat) {
+  const err = [], warn = [];
+  if (!t.tex) err.push('немає фото');
+  if (cat === 'front') { if (t.stock !== 'online') warn.push('онлайн не продається — лише в магазині'); }
+  else {
+    const pl = topPlan(t);
+    if (!pl) err.push('немає потрібних розмірів (довжина 200 см для острова)');
+    else if (pl.custom) warn.push('лише на замовлення — довше чекати, ціна за 100 см орієнтовна');
+    if (/fornir/.test(t.col)) warn.push('шпон — треба олія, боїться води біля мийки');
+  }
+  return { ok: !err.length, err, warn };
+}
+function tileCheck(t, k) {
+  const z = ZONES.find(z => z.k === k), err = [], warn = [];
+  if (z.cat === 'vinyl') return vinylCheck(t);
+  if (z.cat === 'front' || z.cat === 'top') return ikeaCheck(t, z.cat);
+  if (!t.tex) err.push('немає фото');
+  if (z.floor) {
+    if (t.surf === 'W') err.push('плитка лише для стін — на підлогу не можна');
+    else if (t.surf === '?') err.push('невідомо, чи можна на підлогу');
+    if (t.pei === 1) (z.wet ? warn : err).push('PEI 1 — надто слабка для підлоги' + (z.wet ? ' (лише ванна, мʼяке взуття)' : ' в тамбурі / кухні'));
+    else if (t.pei === 2 && !z.wet) warn.push('PEI 2 — слабка для тамбура й кухні');
+    else if (!t.pei && t.src === 'site') warn.push('клас PEI не вказано');
+    if (t.fin === 'pol' || (t.src === 'site' && !t.R)) warn.push((t.fin === 'pol' ? 'полірована / глянцева' : 'без класу антиковзкості') + ' — слизька, коли мокра' + (z.wet ? ': у ванній не рекомендую' : ''));
+  }
+  if (t.src === 'title') warn.push('характеристики з назви (грес) — на сайті не перевірено');
+  if (t.stock === 'store') warn.push('онлайн недоступна — лише в магазині, ціна сумнівна');
+  else if (t.stock === '?') warn.push('наявність не перевірена (сайт LM блокує)');
+  return { ok: !err.length, err, warn };
+}
+function tileRow(t) {
+  const on = TILE.sel[TILE.zone] === t.id;
+  const cat = t.cat || 'tile', vin = cat === 'vinyl', pl = cat === 'top' && topPlan(t);
+  const img = `<img loading="lazy" src="tiles/${TEXDIR[cat]}/${t.id}_s.jpg" alt="">`;
+  const c = tileCheck(t, TILE.zone), spec = vin
+    ? [`${t.L}×${t.W}×${t.T} мм`, t.kind === 'click' ? 'клік' : 'самоклеюча', t.cls ? 'клас ' + t.cls : '', t.mat !== '?' ? t.mat : ''].filter(Boolean).join(' · ')
+    : cat === 'front' ? 'дверцята 60×80'
+    : cat === 'top' ? [`товщина ${t.v[0].size.split('x')[1]}`, pl ? `≈ ${Math.round(pl.cost)} zł за всю кухню` : ''].filter(Boolean).join(' · ')
+    : [SURF[t.surf], t.pei ? 'PEI ' + t.pei : '', t.R].filter(Boolean).join(' · ');
+  const price = cat === 'front' ? `${t.p.toFixed(0)} zł / дверцята` : cat === 'top' ? `від ${t.p.toFixed(0)} zł / шт.` : `${t.p.toFixed(2).replace('.', ',')} zł/m²`;
+  const warn = c.err.map(e => `<div class="bad">✕ ${e}</div>`).join('') + c.warn.map(w => `<div class="warn">⚠ ${w}</div>`).join('');
+  return `<div class="it${on ? ' sel' : ''}${c.ok ? '' : ' off'}"><input type="checkbox" data-id="${t.id}" ${on ? 'checked' : ''} ${c.ok ? '' : 'disabled'} title="${c.ok ? 'Показати в 3D' : c.err.join('; ')}">
+    ${img}<div class="tx"><div class="nm" title="${t.t.replace(/"/g, '&quot;')}">${t.t}</div>
+    <span class="pr">${price}</span> <span class="st">· ${t.s} · ${spec}</span>${warn}</div>
+    <a href="${t.u}" target="_blank" rel="noopener" title="Відкрити в магазині">↗</a></div>`;
+}
+function renderTiles() {
+  const z = ZONES.find(z => z.k === TILE.zone);
+  tileEl('tilesZones').innerHTML = ZONES.map(z => `<button data-z="${z.k}" class="${z.k === TILE.zone ? 'on' : ''}" title="${z.d}">${z.n}${TILE.sel[z.k] ? ' ✓' : ''}</button>`).join('');
+  const LST = listFor(TILE.zone), cur = LST.find(t => t.id === TILE.sel[TILE.zone]), area = zoneArea(TILE.zone);
+  tileEl('tilesCur').innerHTML = `${z.d}. ≈ ${area.toFixed(1)} м².<br>` +
+    (!cur ? `Вибрано: ${{ vinyl: 'стандартний (умовний) ламінат', front: 'стандартні білі фасади', top: 'стандартна (умовна) стільниця' }[z.cat] || 'стандартна (умовна) плитка'}`
+      : z.cat === 'front' ? `Вибрано: <b>${cur.t}</b> — ${cur.p.toFixed(0)} zł за дверцята 60×80 → площа фасадів ≈ ${Math.ceil(area / 0.48)} дверцят 60×80 ≈ ${Math.ceil(area / 0.48) * cur.p} zł (дуже грубо: реальні дверцята різних розмірів, ще ручки й петлі)`
+      : z.cat === 'top' ? (p => `Вибрано: <b>${cur.t}</b> — ${p ? `${p.txt} ≈ ${Math.round(p.cost)} zł` : 'не підходить'}`)(topPlan(cur))
+      : `Вибрано: <b>${cur.t}</b> — ${cur.s}, ${cur.p.toFixed(2)} zł/m² → ≈ ${Math.round(area * 1.1 * cur.p)} zł з запасом 10%`) +
+    `<br>${{ vinyl: 'Вініл до 75 zł/m²: клас ≥ 23, бажано клік, водостійкий, для теплої підлоги.', front: 'Фасади IKEA пасують лише до корпусів METOD. Ціни на дату збору (грудень 2026).', top: 'Острів і барна по 200 см: стандартний блат 246 см (різати) або на замовлення. Біля мийки — 186 см.' }[z.cat] || (z.floor ? 'Підлога: тільки плитка для підлоги (стінову сюди не можна).' : 'Стіни: можна і стінову, і підлогову плитку.')} Придатних: ${LST.filter(t => tileCheck(t, TILE.zone).ok).length} з ${LST.length}.`;
+  const st = tileEl('tilesStore').value, onl = tileEl('tilesOnline').checked;
+  const fit = tileEl('tilesFit').checked;
+  const L = LST.filter(t => (!st || t.s === st) && (!onl || t.stock === 'online') && (!fit || tileCheck(t, TILE.zone).ok));
+  tileEl('tilesList').innerHTML = L.map(tileRow).join('') || '<div style="padding:10px">Нічого не знайдено</div>';
+}
+tileEl('tilesZones').onclick = e => { const b = e.target.closest('button'); if (b) { TILE.zone = b.dataset.z; renderTiles(); } };
+tileEl('tilesList').onchange = e => {
+  const id = e.target.dataset.id; if (!id) return;
+  if (e.target.checked) TILE.sel[TILE.zone] = id; else delete TILE.sel[TILE.zone];
+  localStorage.setItem('tileSel', JSON.stringify(TILE.sel)); applyTile(TILE.zone); renderTiles();
+};
+tileEl('tilesStore').onchange = tileEl('tilesOnline').onchange = tileEl('tilesFit').onchange = renderTiles;
+tileEl('tilesReset').onclick = () => { delete TILE.sel[TILE.zone]; localStorage.setItem('tileSel', JSON.stringify(TILE.sel)); applyTile(TILE.zone); renderTiles(); };
+const toggleTiles = show => { tileEl('tilesP').classList.toggle('hide', !show); tileEl('tilesBtn').classList.toggle('on', show); if (show) renderTiles(); };
+tileEl('tilesBtn').onclick = () => toggleTiles(tileEl('tilesP').classList.contains('hide'));
+tileEl('tilesX').onclick = () => toggleTiles(false);
+Promise.all([fetch('tiles/tiles.json').then(r => r.json()), fetch('tiles/vinyl.json').then(r => r.json()).catch(() => []),
+  fetch('tiles/ikea.json').then(r => r.json()).catch(() => ({ fronts: [], tops: [] }))]).then(([L, V, K]) => {
+  TILE.list = L; TILE.vlist = V;
+  TILE.flist = K.fronts.map(f => ({ ...f, t: `${f.name} — ${f.col}`, s: 'IKEA', cat: 'front', tex: 1, stock: f.onl ? 'online' : 'store' })).sort((a, b) => a.p - b.p);
+  TILE.tlist = K.tops.map(f => ({ ...f, t: `${f.name} — ${f.col}`, s: 'IKEA', cat: 'top', tex: 1, stock: 'online', u: f.u || f.v[0].u })).sort((a, b) => a.p - b.p);
+  for (const k of Object.keys(TILE.sel)) if (ZONE_MESHES[k] && listFor(k).some(t => t.id === TILE.sel[k] && tileCheck(t, k).ok)) applyTile(k); else delete TILE.sel[k];
+}).catch(() => { tileEl('tilesBtn').style.display = 'none'; });
 applyView();
 if (innerWidth > 800) toggleAreas(true);   // desktop: panel open beside the model
 orbitHome();
@@ -1273,7 +1531,7 @@ if (new URLSearchParams(location.search).has('export')) (async () => {
   const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
   for (const k in MAT) MAT[k].name = k;
   hint('Експорт сцени…');
-  for (const v of [1, 2]) {
+  for (const v of [1, 2, 3]) {
     setVariant(v);
     FLOORS.forEach(f => { f.group.visible = true; f.ceil.visible = true; f.walls.scale.y = 1; f.walls.userData.roofy.visible = true; });
     const buf = await new Promise((res, rej) => new GLTFExporter().parse(scene, res, rej, { binary: true, onlyVisible: true }));

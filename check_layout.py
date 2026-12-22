@@ -341,9 +341,10 @@ def main():
     total = 0
     for fl in plan["floors"]:
         all_items = [i for i in furn["items"] if i["f"] == fl["name"]]
-        variants = sorted({i["variant"] for i in all_items if "variant" in i}) or [None]
+        vl = lambda i: [i["variant"]] if isinstance(i.get("variant"), int) else (i.get("variant") or [])
+        variants = sorted({v for i in all_items for v in vl(i)}) or [None]
         for v in variants:     # layout options: items without "variant" belong to every option
-            items = [i for i in all_items if i.get("variant") in (None, v)]
+            items = [i for i in all_items if "variant" not in i or v in vl(i)]
             problems, walk, obst, solid, reach, zones, walls = check_floor(fl, items, G)
             sfx = f"_v{v}" if v else ""
             draw(fl, G, walk, obst, solid, reach, zones, walls, os.path.join(HERE, "checks", f'kontrola_{fl["name"].lower()}{sfx}.png'))

@@ -70,13 +70,14 @@
    "w": 2.0,
    "d": 0.6,
    "hob": 0.6,
-   "oven": -0.1,
+   "oven": 0.6,
    "hob_split": 0.05,
    "modules": [
     0.6,
     0.6,
     0.8
-   ]
+   ],
+   "_note": "oven directly under the hob (one 80 cm cooking module)"
   },
   {
    "f": "Parter",
@@ -161,7 +162,9 @@
    "r": 270,
    "w": 1.34,
    "d": 0.35,
-   "filler": 0.14
+   "filler": 0.14,
+   "microwave": 1,
+   "_note": "built-in microwave in the slot above the dishwasher, next to the fridge"
   },
   {
    "f": "Parter",
@@ -284,7 +287,8 @@
    "use_dir": [
     1,
     0
-   ]
+   ],
+   "_note": "electric boiler + water heater (no gas, so no CO alarm)"
   },
   {
    "f": "Parter",
@@ -655,9 +659,9 @@
    "f": "Poddasze",
    "room": "2/5",
    "t": "desk",
-   "x": 0.35,
+   "x": 2.21,
    "y": 0.67,
-   "r": 90,
+   "r": 270,
    "w": 2.0,
    "d": 0.7
   },
@@ -665,9 +669,9 @@
    "f": "Poddasze",
    "room": "2/5",
    "t": "office_chair",
-   "x": 1.0,
+   "x": 1.56,
    "y": 0.67,
-   "r": 270
+   "r": 90
   },
   {
    "f": "Poddasze",
@@ -683,30 +687,38 @@
   {
    "f": "Poddasze",
    "room": "2/5",
-   "t": "shelves",
-   "x": 2.41,
-   "y": 0.915,
-   "r": 270,
-   "w": 2.1,
-   "d": 0.3,
-   "h": 2.2,
-   "books": true
+   "t": "sofa",
+   "x": 0.55,
+   "y": 0.7,
+   "r": 90,
+   "w": 2.0,
+   "d": 0.9,
+   "_note": "sofa-book with thin (3 cm) arms, 200x90, stands 10 cm off the wall so the back can fold; unfolded ~140 cm deep (reaches x~1.5), the desk chair has to be rolled away",
+   "arm_t": 0.03
   },
   {
    "f": "Poddasze",
-   "room": "2/4",
-   "t": "toddler_bed",
-   "x": 4.87,
-   "y": 0.84,
-   "r": 0,
-   "w": 0.86,
-   "d": 1.66,
-   "use_dir": [
-    -1,
-    0
-   ],
-   "open_side": -1,
-   "variant": 1
+   "room": "2/5",
+   "t": "decor",
+   "kind": "wall_shelves",
+   "x": 0.0,
+   "y": 0.7,
+   "r": 90,
+   "z": 1.35,
+   "w": 1.8,
+   "n": 3,
+   "gap": 0.35,
+   "_note": "books moved from the old bookcase onto wall shelves above the sofa"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/5",
+   "t": "socket",
+   "x": 0.0,
+   "y": 1.75,
+   "r": 90,
+   "z": 0.45,
+   "_note": "by the sofa bed: phone charger / reading lamp"
   },
   {
    "f": "Poddasze",
@@ -723,36 +735,13 @@
   {
    "f": "Poddasze",
    "room": "2/4",
-   "t": "low_cabinet",
-   "x": 2.86,
-   "y": 0.7,
-   "r": 90,
-   "w": 1.4,
-   "d": 0.4,
-   "h": 0.6,
-   "variant": 1
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/4",
    "t": "rug",
-   "x": 3.5,
-   "y": 0.9,
+   "x": 3.6,
+   "y": 2.3,
    "r": 0,
-   "w": 1.3,
-   "d": 1.4,
-   "color": "#f2cc8f",
-   "variant": 1
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/4",
-   "t": "kids_table",
-   "x": 3.45,
-   "y": 2.4,
-   "r": 0,
-   "w": 1.0,
-   "d": 0.6,
+   "w": 1.4,
+   "d": 1.0,
+   "color": "#9fb4c7",
    "variant": 1
   },
   {
@@ -810,22 +799,6 @@
    "f": "Poddasze",
    "room": "2/2",
    "variant": 2,
-   "t": "toddler_bed",
-   "x": 4.87,
-   "y": 7.59,
-   "r": 0,
-   "w": 0.86,
-   "d": 1.66,
-   "use_dir": [
-    -1,
-    0
-   ],
-   "open_side": -1
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/2",
-   "variant": 2,
    "t": "wardrobe",
    "x": 0.3,
    "y": 9.085,
@@ -838,41 +811,21 @@
    "f": "Poddasze",
    "room": "2/2",
    "variant": 2,
-   "t": "low_cabinet",
-   "x": 3.3,
-   "y": 9.77,
-   "r": 180,
-   "w": 1.4,
-   "d": 0.4,
-   "h": 0.6
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/2",
-   "variant": 2,
    "t": "rug",
    "x": 2.8,
-   "y": 8.6,
+   "y": 8.2,
    "r": 0,
-   "w": 1.3,
-   "d": 1.4,
-   "color": "#f2cc8f"
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/2",
-   "variant": 2,
-   "t": "kids_table",
-   "x": 2.8,
-   "y": 8.3,
-   "r": 0,
-   "w": 1.0,
-   "d": 0.6
+   "w": 1.4,
+   "d": 1.0,
+   "color": "#9fb4c7"
   },
   {
    "f": "Poddasze",
    "room": "2/4",
-   "variant": 2,
+   "variant": [
+    2,
+    3
+   ],
    "t": "bed",
    "x": 4.47,
    "y": 3.13,
@@ -884,7 +837,10 @@
   {
    "f": "Poddasze",
    "room": "2/4",
-   "variant": 2,
+   "variant": [
+    2,
+    3
+   ],
    "t": "wardrobe",
    "x": 5.0,
    "y": 1.0,
@@ -901,19 +857,95 @@
   {
    "f": "Poddasze",
    "room": "2/4",
-   "variant": 2,
-   "t": "dresser",
-   "x": 2.885,
-   "y": 1.0,
+   "t": "desk",
+   "x": 2.96,
+   "y": 0.65,
    "r": 90,
-   "w": 1.0,
-   "d": 0.45,
-   "h": 0.75
+   "w": 1.2,
+   "d": 0.6,
+   "variant": [
+    2,
+    3
+   ],
+   "_note": "desk where the dresser was"
   },
   {
    "f": "Poddasze",
    "room": "2/4",
-   "variant": 2,
+   "t": "office_chair",
+   "x": 3.55,
+   "y": 0.65,
+   "r": 270,
+   "variant": [
+    2,
+    3
+   ]
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "decor",
+   "kind": "laptop",
+   "x": 2.95,
+   "y": 0.75,
+   "r": 90,
+   "z": 0.75,
+   "variant": [
+    2,
+    3
+   ]
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "decor",
+   "kind": "desk_lamp",
+   "x": 2.78,
+   "y": 0.2,
+   "r": 90,
+   "z": 0.75,
+   "variant": [
+    2,
+    3
+   ]
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "socket",
+   "x": 2.66,
+   "y": 0.35,
+   "r": 90,
+   "z": 0.6,
+   "variant": [
+    2,
+    3
+   ],
+   "_note": "desk: laptop + lamp"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "variant": [
+    2,
+    3
+   ],
+   "t": "dresser",
+   "x": 2.86,
+   "y": 1.8,
+   "r": 90,
+   "w": 1.0,
+   "d": 0.4,
+   "h": 0.75,
+   "_note": "dresser moved next to the bed (40 cm deep so you can pass between it and the bed)"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "variant": [
+    2,
+    3
+   ],
    "t": "rug",
    "x": 3.9,
    "y": 1.0,
@@ -1273,20 +1305,20 @@
    "room": "2/5",
    "t": "decor",
    "kind": "desk_lamp",
-   "x": 0.15,
+   "x": 2.41,
    "y": 1.45,
    "z": 0.75,
-   "r": 90
+   "r": 270
   },
   {
    "f": "Poddasze",
    "room": "2/5",
    "t": "decor",
    "kind": "mug",
-   "x": 0.55,
+   "x": 2.01,
    "y": 1.1,
    "z": 0.75,
-   "r": 0
+   "r": 270
   },
   {
    "f": "Poddasze",
@@ -1304,10 +1336,10 @@
    "room": "2/5",
    "t": "decor",
    "kind": "frame",
-   "x": 0.0,
+   "x": 2.56,
    "y": 0.67,
-   "z": 1.3,
-   "r": 90,
+   "z": 1.45,
+   "r": 270,
    "w": 0.9,
    "h": 0.5,
    "c": 2
@@ -1400,58 +1432,14 @@
    "f": "Poddasze",
    "room": "2/4",
    "t": "decor",
-   "kind": "teddy",
-   "x": 4.9,
-   "y": 0.4,
-   "z": 0.32,
-   "r": 0,
-   "variant": 1
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/4",
-   "t": "decor",
-   "kind": "blocks",
-   "x": 2.86,
-   "y": 0.4,
-   "z": 0.6,
-   "r": 90,
-   "variant": 1
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/4",
-   "t": "decor",
-   "kind": "teddy",
-   "x": 2.86,
-   "y": 1.1,
-   "z": 0.6,
-   "r": 90,
-   "variant": 1
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/4",
-   "t": "decor",
-   "kind": "crayons",
-   "x": 3.45,
-   "y": 2.4,
-   "z": 0.5,
-   "r": 0,
-   "variant": 1
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/4",
-   "t": "decor",
    "kind": "frame",
    "x": 2.66,
-   "y": 2.3,
-   "z": 1.2,
+   "y": 1.0,
+   "z": 1.45,
    "r": 90,
-   "w": 0.5,
-   "h": 0.6,
-   "c": 3,
+   "w": 0.6,
+   "h": 0.4,
+   "c": 1,
    "variant": 1
   },
   {
@@ -1464,7 +1452,10 @@
    "z": 0.52,
    "r": 180,
    "w": 1.5,
-   "variant": 2
+   "variant": [
+    2,
+    3
+   ]
   },
   {
    "f": "Poddasze",
@@ -1477,7 +1468,10 @@
    "r": 180,
    "w": 1.66,
    "d": 0.5,
-   "variant": 2
+   "variant": [
+    2,
+    3
+   ]
   },
   {
    "f": "Poddasze",
@@ -1491,74 +1485,39 @@
    "w": 1.0,
    "h": 0.6,
    "c": 3,
-   "variant": 2
+   "variant": [
+    2,
+    3
+   ]
   },
   {
    "f": "Poddasze",
    "room": "2/4",
    "t": "decor",
    "kind": "vase",
-   "x": 2.88,
-   "y": 0.7,
+   "x": 2.86,
+   "y": 1.5,
    "z": 0.75,
    "r": 90,
-   "variant": 2
+   "variant": [
+    2,
+    3
+   ]
   },
   {
    "f": "Poddasze",
    "room": "2/4",
    "t": "decor",
    "kind": "books",
-   "x": 2.88,
-   "y": 1.3,
+   "x": 2.86,
+   "y": 1.8,
    "z": 0.75,
    "r": 90,
    "n": 2,
-   "variant": 2
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/2",
-   "t": "decor",
-   "kind": "teddy",
-   "x": 4.95,
-   "y": 7.05,
-   "z": 0.32,
-   "r": 0,
-   "variant": 2
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/2",
-   "t": "decor",
-   "kind": "blocks",
-   "x": 3.0,
-   "y": 9.77,
-   "z": 0.6,
-   "r": 180,
-   "variant": 2
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/2",
-   "t": "decor",
-   "kind": "teddy",
-   "x": 3.7,
-   "y": 9.8,
-   "z": 0.6,
-   "r": 180,
-   "variant": 2
-  },
-  {
-   "f": "Poddasze",
-   "room": "2/2",
-   "t": "decor",
-   "kind": "crayons",
-   "x": 2.8,
-   "y": 8.3,
-   "z": 0.5,
-   "r": 0,
-   "variant": 2
+   "variant": [
+    2,
+    3
+   ]
   },
   {
    "f": "Poddasze",
@@ -1741,6 +1700,981 @@
    "y1": 6.02,
    "z0": 2.05,
    "z1": 2.7
+  },
+  {
+   "f": "Parter",
+   "room": "1/1",
+   "t": "decor",
+   "x": 0.0,
+   "y": 8.47,
+   "r": 90,
+   "kind": "router",
+   "z": 1.45,
+   "_note": "fibre ONT + Wi-Fi router on a wall shelf in the tambur (confirmed: internet enters here)"
+  },
+  {
+   "f": "Parter",
+   "room": "1/1",
+   "t": "decor",
+   "x": 2.82,
+   "y": 8.78,
+   "r": 270,
+   "kind": "intercom",
+   "z": 1.4,
+   "_note": "video intercom screen at the entrance"
+  },
+  {
+   "f": "Parter",
+   "room": "1/4",
+   "t": "decor",
+   "x": 0.25,
+   "y": 1.92,
+   "r": 90,
+   "kind": "mesh",
+   "z": 0.72,
+   "_note": "Wi-Fi mesh node for the living room"
+  },
+  {
+   "f": "Parter",
+   "room": "1/4",
+   "t": "decor",
+   "x": 5.02,
+   "y": 2.4,
+   "r": 90,
+   "kind": "purifier",
+   "z": 0,
+   "_note": "air purifier between the sofa and the dining chairs, free on all sides"
+  },
+  {
+   "f": "Parter",
+   "room": "1/4",
+   "t": "decor",
+   "x": 2.2,
+   "y": 2.0,
+   "r": 0,
+   "kind": "smoke",
+   "z": 2.665,
+   "_note": ">3 m from the hob (no false alarms)"
+  },
+  {
+   "f": "Parter",
+   "room": "1/2",
+   "t": "decor",
+   "x": 2.92,
+   "y": 9.6,
+   "r": 90,
+   "kind": "stick_vac",
+   "z": 0,
+   "_note": "cordless stick vacuum on its wall dock in the cleaning bay"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/3",
+   "t": "decor",
+   "x": 2.97,
+   "y": 6.36,
+   "r": 180,
+   "kind": "iron",
+   "z": 1.72,
+   "_note": "iron kept on top of the washer/dryer stack, next to the laundry"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/1",
+   "t": "decor",
+   "x": 2.56,
+   "y": 4.6,
+   "r": 270,
+   "kind": "plug_mesh",
+   "z": 0.3,
+   "_note": "plug-in Wi-Fi mesh node for the attic"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/1",
+   "t": "decor",
+   "x": 1.9,
+   "y": 4.4,
+   "r": 0,
+   "kind": "smoke",
+   "z": 2.665
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/3",
+   "t": "decor",
+   "x": 2.66,
+   "y": 4.92,
+   "r": 90,
+   "kind": "hairdryer",
+   "z": 1.4
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/5",
+   "t": "decor",
+   "x": 2.43,
+   "y": 0.62,
+   "r": 270,
+   "kind": "monitor",
+   "z": 0.75,
+   "w": 0.62,
+   "h": 0.37,
+   "_note": "27 inch monitor"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/5",
+   "t": "decor",
+   "x": 2.11,
+   "y": 0.62,
+   "r": 270,
+   "kind": "keyboard",
+   "z": 0.75
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/5",
+   "t": "decor",
+   "x": 2.26,
+   "y": 1.15,
+   "r": 270,
+   "kind": "laptop",
+   "z": 0.75
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/5",
+   "t": "decor",
+   "x": 2.36,
+   "y": -0.13,
+   "r": 270,
+   "kind": "printer",
+   "z": 0.75,
+   "_note": "colour laser printer / scanner"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/5",
+   "t": "decor",
+   "x": 2.36,
+   "y": 1.45,
+   "r": 270,
+   "kind": "nas",
+   "z": 0,
+   "_note": "NAS / backup under the desk"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "decor",
+   "x": 2.95,
+   "y": 7.02,
+   "r": 0,
+   "kind": "alarm_clock",
+   "z": 0.75,
+   "variant": 1
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "decor",
+   "x": 2.4,
+   "y": 9.6,
+   "r": 180,
+   "kind": "laptop",
+   "z": 0.75,
+   "variant": 1
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "decor",
+   "x": 4.71,
+   "y": 9.7,
+   "r": 180,
+   "kind": "tv",
+   "z": 1.0,
+   "w": 1.11,
+   "h": 0.64,
+   "wall": true,
+   "variant": 1,
+   "_note": "50 inch TV on the wall opposite the bed"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "decor",
+   "x": 2.88,
+   "y": 2.05,
+   "r": 90,
+   "kind": "alarm_clock",
+   "z": 0.75,
+   "variant": [
+    2,
+    3
+   ]
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "decor",
+   "x": 2.4,
+   "y": 8.4,
+   "r": 0,
+   "kind": "smoke",
+   "z": 2.665
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "decor",
+   "x": 3.5,
+   "y": 2.0,
+   "r": 0,
+   "kind": "smoke",
+   "z": 2.665
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "bed",
+   "x": 4.7,
+   "y": 1.0,
+   "r": 0,
+   "w": 1.2,
+   "d": 2.0,
+   "headboard": 0.08,
+   "variant": 1,
+   "_note": "teen bed 120x200, head under the slope"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "decor",
+   "x": 4.7,
+   "y": 0.3,
+   "r": 0,
+   "kind": "pillows",
+   "z": 0.52,
+   "w": 1.0,
+   "variant": 1
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "decor",
+   "x": 4.7,
+   "y": 1.6,
+   "r": 0,
+   "kind": "throw",
+   "z": 0.52,
+   "w": 1.2,
+   "d": 0.5,
+   "color": "#5c6b7a",
+   "variant": 1
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "desk",
+   "x": 2.96,
+   "y": 1.0,
+   "r": 90,
+   "w": 1.2,
+   "d": 0.6,
+   "variant": 1
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "office_chair",
+   "x": 3.55,
+   "y": 1.0,
+   "r": 270,
+   "variant": 1
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "shelves",
+   "x": 2.81,
+   "y": 2.55,
+   "r": 90,
+   "w": 1.1,
+   "d": 0.3,
+   "h": 2.0,
+   "books": true,
+   "variant": 1
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "decor",
+   "x": 2.79,
+   "y": 1.0,
+   "r": 90,
+   "kind": "monitor",
+   "z": 0.75,
+   "w": 0.62,
+   "h": 0.37,
+   "variant": 1
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "decor",
+   "x": 3.1,
+   "y": 1.0,
+   "r": 90,
+   "kind": "keyboard",
+   "z": 0.75,
+   "variant": 1
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "decor",
+   "x": 2.95,
+   "y": 1.45,
+   "r": 90,
+   "kind": "laptop",
+   "z": 0.75,
+   "variant": 1
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "decor",
+   "x": 2.78,
+   "y": 0.5,
+   "r": 90,
+   "kind": "desk_lamp",
+   "z": 0.75,
+   "variant": 1
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "bed",
+   "x": 4.45,
+   "y": 7.76,
+   "r": 0,
+   "w": 1.7,
+   "d": 2.0,
+   "headboard": 0.08,
+   "variant": 2,
+   "_note": "teen bed 170x200 (headboard included in length)"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "dresser",
+   "x": 3.05,
+   "y": 6.985,
+   "r": 0,
+   "w": 1.0,
+   "d": 0.45,
+   "h": 0.75,
+   "variant": 2,
+   "_note": "dresser beside teen bed"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "decor",
+   "x": 4.45,
+   "y": 7.06,
+   "r": 0,
+   "kind": "pillows",
+   "z": 0.52,
+   "w": 1.5,
+   "variant": 2
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "decor",
+   "x": 4.45,
+   "y": 8.36,
+   "r": 0,
+   "kind": "throw",
+   "z": 0.52,
+   "w": 1.7,
+   "d": 0.5,
+   "color": "#5c6b7a",
+   "variant": 2
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "desk",
+   "x": 2.4,
+   "y": 9.67,
+   "r": 180,
+   "w": 1.4,
+   "d": 0.6,
+   "variant": 2
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "office_chair",
+   "x": 2.3,
+   "y": 9.05,
+   "r": 0,
+   "variant": 2
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "decor",
+   "x": 2.5,
+   "y": 9.6,
+   "r": 180,
+   "kind": "laptop",
+   "z": 0.75,
+   "variant": 2
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "decor",
+   "x": 1.9,
+   "y": 9.8,
+   "r": 180,
+   "kind": "desk_lamp",
+   "z": 0.75,
+   "variant": 2
+  },
+  {
+   "f": "Parter",
+   "room": "1/1",
+   "t": "socket",
+   "x": 0.0,
+   "y": 8.3,
+   "r": 90,
+   "z": 0.95,
+   "_note": "router / ONT under the wall shelf"
+  },
+  {
+   "f": "Parter",
+   "room": "1/4",
+   "t": "socket",
+   "x": 0.0,
+   "y": 1.25,
+   "r": 90,
+   "z": 0.9,
+   "_note": "behind the TV (TV + soundbar + console)"
+  },
+  {
+   "f": "Parter",
+   "room": "1/4",
+   "t": "socket",
+   "x": 0.0,
+   "y": 2.25,
+   "r": 90,
+   "z": 0.55,
+   "_note": "above the dresser: Wi-Fi node, chargers"
+  },
+  {
+   "f": "Parter",
+   "room": "1/4",
+   "t": "socket",
+   "x": 5.3,
+   "y": 2.4,
+   "r": 270,
+   "z": 0.0,
+   "_note": "air purifier"
+  },
+  {
+   "f": "Parter",
+   "room": "1/4",
+   "t": "socket",
+   "x": 5.3,
+   "y": 0.12,
+   "r": 270,
+   "z": 0.3,
+   "_note": "phone charging at the sofa corner"
+  },
+  {
+   "f": "Parter",
+   "room": "1/4",
+   "t": "socket",
+   "x": 2.3,
+   "y": 0.0,
+   "r": 0,
+   "z": 0.0,
+   "_note": "floor lamp / vacuum by the window"
+  },
+  {
+   "f": "Parter",
+   "room": "1/3",
+   "t": "socket",
+   "x": 5.28,
+   "y": 7.62,
+   "r": 270,
+   "z": 0.85,
+   "_note": "worktop: coffee machine + kettle (double)"
+  },
+  {
+   "f": "Parter",
+   "room": "1/3",
+   "t": "socket",
+   "x": 2.65,
+   "y": 6.3,
+   "r": 270,
+   "z": 0.35,
+   "_note": "island end: hand blender / mixer"
+  },
+  {
+   "f": "Parter",
+   "room": "1/2",
+   "t": "socket",
+   "x": 2.92,
+   "y": 9.35,
+   "r": 90,
+   "z": 0.0,
+   "_note": "stick vacuum dock"
+  },
+  {
+   "f": "Parter",
+   "room": "1/2",
+   "t": "socket",
+   "x": 5.3,
+   "y": 8.85,
+   "r": 270,
+   "z": 0.0,
+   "_note": "chest freezer"
+  },
+  {
+   "f": "Parter",
+   "room": "1/7",
+   "t": "socket",
+   "x": 0.0,
+   "y": 4.75,
+   "r": 90,
+   "z": 0.0,
+   "_note": "robot vacuum dock"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/1",
+   "t": "socket",
+   "x": 2.56,
+   "y": 4.6,
+   "r": 270,
+   "z": 0.0,
+   "_note": "plug-in Wi-Fi node"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/3",
+   "t": "socket",
+   "x": 2.67,
+   "y": 4.75,
+   "r": 90,
+   "z": 0.8,
+   "_note": "hair dryer (outside the shower zone)"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/3",
+   "t": "socket",
+   "x": 3.85,
+   "y": 4.34,
+   "r": 0,
+   "z": 0.8,
+   "_note": "electric toothbrush / shaver by the mirror"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/3",
+   "t": "socket",
+   "x": 3.4,
+   "y": 6.65,
+   "r": 180,
+   "z": 0.0,
+   "_note": "washer + dryer (2 separate circuits)"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/5",
+   "t": "socket",
+   "x": 2.56,
+   "y": 0.3,
+   "r": 270,
+   "z": 0.55,
+   "_note": "desk: monitor, laptop, printer"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/5",
+   "t": "socket",
+   "x": 0.0,
+   "y": 1.7,
+   "r": 90,
+   "z": 0.0,
+   "_note": "robot dock"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/5",
+   "t": "socket",
+   "x": 0.0,
+   "y": 2.95,
+   "r": 90,
+   "z": 0.0,
+   "_note": "3D printer cabinet"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "socket",
+   "x": 3.5,
+   "y": 6.76,
+   "r": 0,
+   "z": 0.15,
+   "variant": 1,
+   "_note": "bedside"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "socket",
+   "x": 2.95,
+   "y": 6.76,
+   "r": 0,
+   "z": 0.6,
+   "variant": 1,
+   "_note": "dresser: alarm clock + phone charger"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "socket",
+   "x": 4.71,
+   "y": 9.7,
+   "r": 180,
+   "z": 0.9,
+   "variant": 1,
+   "_note": "behind the wall TV"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "socket",
+   "x": 2.0,
+   "y": 9.97,
+   "r": 180,
+   "z": 0.0,
+   "variant": 1,
+   "_note": "under the desk"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "socket",
+   "x": 5.3,
+   "y": 0.4,
+   "r": 270,
+   "z": 0.4,
+   "variant": 1,
+   "_note": "teen bedside (above the mattress)"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "socket",
+   "x": 2.66,
+   "y": 0.5,
+   "r": 90,
+   "z": 0.6,
+   "variant": 1,
+   "_note": "teen desk: monitor, laptop, lamp"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "socket",
+   "x": 3.55,
+   "y": 4.23,
+   "r": 180,
+   "z": 0.15,
+   "variant": [
+    2,
+    3
+   ],
+   "_note": "bedside"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/4",
+   "t": "socket",
+   "x": 2.66,
+   "y": 2.0,
+   "r": 90,
+   "z": 0.6,
+   "variant": [
+    2,
+    3
+   ],
+   "_note": "dresser: alarm clock + phone charger"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "socket",
+   "x": 3.4,
+   "y": 6.76,
+   "r": 0,
+   "z": 0.6,
+   "variant": 2,
+   "_note": "teen bedside, above dresser (lamp + phone)"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "socket",
+   "x": 2.9,
+   "y": 9.97,
+   "r": 180,
+   "z": 0.0,
+   "variant": 2,
+   "_note": "teen desk (under the window)"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "decor",
+   "x": 4.71,
+   "y": 9.7,
+   "r": 180,
+   "kind": "tv",
+   "z": 1.0,
+   "w": 1.11,
+   "h": 0.64,
+   "wall": true,
+   "variant": 2,
+   "_note": "50 inch TV on the wall at the foot of the teen bed"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "socket",
+   "x": 4.71,
+   "y": 9.7,
+   "r": 180,
+   "z": 0.9,
+   "variant": 2,
+   "_note": "behind the wall TV"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "corner_shelves",
+   "x": 0.425,
+   "y": 7.07,
+   "r": 0,
+   "w": 0.85,
+   "d": 0.62,
+   "use_rect": [
+    0.34,
+    7.4,
+    1.2,
+    7.95
+   ]
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "t": "decor",
+   "kind": "frame",
+   "x": 3.0,
+   "y": 6.76,
+   "z": 1.2,
+   "r": 0,
+   "w": 0.6,
+   "h": 0.5,
+   "c": 0,
+   "variant": 3
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "bed",
+   "x": 1.0,
+   "y": 9.12,
+   "r": 90,
+   "w": 1.7,
+   "d": 2.0,
+   "headboard": 0.08,
+   "_note": "v3: teen bed 170x200 where the wardrobe was, head on the west wall"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "decor",
+   "kind": "pillows",
+   "x": 0.3,
+   "y": 9.12,
+   "r": 90,
+   "z": 0.52,
+   "w": 1.5
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "decor",
+   "kind": "throw",
+   "x": 1.6,
+   "y": 9.12,
+   "r": 90,
+   "z": 0.52,
+   "w": 1.7,
+   "d": 0.5,
+   "color": "#5c6b7a"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "wardrobe",
+   "x": 4.415,
+   "y": 7.06,
+   "r": 0,
+   "w": 1.77,
+   "d": 0.6,
+   "h": 2.3,
+   "_note": "v3: wardrobe where the bed was"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "desk",
+   "x": 2.9,
+   "y": 7.06,
+   "r": 0,
+   "w": 1.2,
+   "d": 0.6,
+   "_note": "v3: computer desk where the dresser was"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "office_chair",
+   "x": 2.9,
+   "y": 7.75,
+   "r": 180
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "decor",
+   "kind": "monitor",
+   "x": 2.9,
+   "y": 6.86,
+   "r": 0,
+   "z": 0.75,
+   "w": 0.62,
+   "h": 0.37
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "decor",
+   "kind": "keyboard",
+   "x": 2.9,
+   "y": 7.17,
+   "r": 0,
+   "z": 0.75
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "decor",
+   "kind": "desk_lamp",
+   "x": 3.35,
+   "y": 6.9,
+   "r": 0,
+   "z": 0.75
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "dresser",
+   "x": 2.6,
+   "y": 9.745,
+   "r": 180,
+   "w": 1.0,
+   "d": 0.45,
+   "h": 0.75,
+   "_note": "v3: dresser where the desk was (under the window)"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "rug",
+   "x": 3.3,
+   "y": 8.7,
+   "r": 0,
+   "w": 1.4,
+   "d": 1.0,
+   "color": "#9fb4c7"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "socket",
+   "x": 0.0,
+   "y": 8.12,
+   "r": 90,
+   "z": 0.15,
+   "_note": "teen bedside"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "socket",
+   "x": 3.4,
+   "y": 6.76,
+   "r": 0,
+   "z": 0.6,
+   "_note": "computer desk: monitor, PC, lamp"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/2",
+   "variant": 3,
+   "t": "socket",
+   "x": 2.95,
+   "y": 9.97,
+   "r": 180,
+   "z": 0.6,
+   "_note": "dresser: phone charger"
+  },
+  {
+   "f": "Poddasze",
+   "room": "2/5",
+   "t": "socket",
+   "x": 2.56,
+   "y": 1.5,
+   "r": 270,
+   "z": 0.0,
+   "_note": "under desk: NAS"
   }
  ],
  "tour": [
